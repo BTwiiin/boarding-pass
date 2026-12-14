@@ -1,0 +1,17 @@
+[project]
+name = "boarding-pass"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Ulad Shuhayeu", email = "92520025+BTwiiin@users.noreply.github.com" }
+]
+requires-python = ">=3.14"
+dependencies = []
+
+[project.scripts]
+boarding-pass = "boarding_pass:main"
+
+[build-system]
+requires = ["uv_build>=0.13.3,<0.14.0"]
+build-backend = "uv_build"

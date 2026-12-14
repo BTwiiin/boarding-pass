@@ -1,0 +1,39 @@
+# --- Private: working notes and assistant instructions (rule 6) ---
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+notes/
+*.notes.md
+
+# --- Airline documents: never committed (rule 5) ---
+# Raw downloads, extracted text, sections table, chunks, indexes.
+data/private/
+# Run logs contain prompts with retrieved document text.
+runs/
+# Safety net: no PDFs anywhere, except EU legal texts from EUR-Lex.
+*.pdf
+!data/public/eurlex/*.pdf
+
+# --- Secrets ---
+.env
+.env.*
+
+# --- Python / uv ---
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- Local models, adapters, run outputs (large) ---
+*.safetensors
+*.gguf
+
+# --- OS / editors ---
+.DS_Store
+.idea/
+.vscode/
