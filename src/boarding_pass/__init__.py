@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from boarding-pass!")
+"""Airline customer-support agent, measured step by step."""

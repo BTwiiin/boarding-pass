@@ -1,0 +1,12 @@
+doc_id,filename,company,doc_type,download_date,effective_date,sha256,notes
+gcc-hu,gcc-hu.pdf,hu,gcc,2026-12-15,2023-03-01,e3507badc96087e76db9fedf21033e60f28e8508c4d7534cacf6d7bc96d4017d,
+gcc-uk,gcc-uk.pdf,uk,gcc,2026-12-15,2023-05-15,6e6c93cc547d5c68545080750278dd95042668dfae9020a6b74ab56ec9d6f391,Checked for tracked-change markup: none found.
+gcc-mt,gcc-mt.pdf,mt,gcc,2026-12-15,2025-05-19,b2f034f125c6ae20a5159812ded2ef44884fcb8a48bb840599b856ebe723c95e,
+gcc-page,gcc-page.html,all,web_page,2026-12-15,,,"Saved web page (HTML; the browser's _files folder is ignored). Contains the notice that clauses 17.2.2, 17.2.5 and 18.2.9 of the HU conditions are not enforced against consumers; the notice names no version of those conditions."
+help-adding-baggage,help-adding-baggage.html,all,web_page,2026-12-15,,,Saved web page (HTML; the browser's _files folder is ignored).
+help-checked-baggage,help-checked-baggage.html,all,web_page,2026-12-15,,,Saved web page (HTML; the browser's _files folder is ignored).
+subscription-terms,subscription-terms.pdf,all,product_terms,2026-12-15,2026-06-15,,Terms of the airline's flight-subscription product.
+eu261,eu261.pdf,eu,law,2026-12-15,2005-02-17,,"Regulation (EC) No 261/2004 as published (OJ L 46, 17.2.2004). An amending regulation (dated 16 September 2026) is adopted but not yet applicable; the corpus uses the currently applicable version."
+uk261,uk261.pdf,uk,law,2026-12-15,2023-12-14,,"Retained Regulation (EC) No 261/2004 as it applies in the UK (legislation.gov.uk, point-in-time view as at 14/12/2023; compensation in GBP)."
+reg2027,reg2027.pdf,eu,law,2026-12-15,2002-05-30,,"Consolidated text of Regulation (EC) No 2027/97 as amended by Regulation (EC) No 889/2002 (EUR-Lex consolidation dated 30.05.2002). The 889/2002 amendments apply from 28 June 2004."
+montreal,montreal.pdf,eu,law,2026-12-15,,,"Montreal Convention text (OJ L 194, 18.7.2001, p. 39-49). Its liability limits are the 1999 originals; the GCC annexes state the revised SDR limits."

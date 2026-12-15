@@ -7,11 +7,19 @@ authors = [
     { name = "Ulad Shuhayeu", email = "92520025+BTwiiin@users.noreply.github.com" }
 ]
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "duckdb>=2.0.1",
+    "pdfplumber>=0.11.11",
+]
 
 [project.scripts]
-boarding-pass = "boarding_pass:main"
+boarding-pass = "boarding_pass.cli:main"
 
 [build-system]
 requires = ["uv_build>=0.13.3,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
