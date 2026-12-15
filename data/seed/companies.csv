@@ -1,0 +1,4 @@
+company,name,currency,gcc_doc_id
+hu,{COMPANY_HU},EUR,gcc-hu
+mt,{COMPANY_MT},EUR,gcc-mt
+uk,{COMPANY_UK},GBP,gcc-uk

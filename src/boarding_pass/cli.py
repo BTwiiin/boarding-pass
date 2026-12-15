@@ -11,6 +11,7 @@ from boarding_pass.corpus import manifest
 DEFAULT_MANIFEST = Path("data/corpus_manifest.csv")
 DEFAULT_RAW_DIR = Path("data/private/raw")
 DEFAULT_OUT_DIR = Path("data/private")
+DEFAULT_SEED_DIR = Path("data/seed")
 
 
 def _corpus_freeze(args: argparse.Namespace) -> int:
@@ -49,6 +50,34 @@ def _corpus_build(args: argparse.Namespace) -> int:
     return 1 if result.failures else 0
 
 
+def _env_seed(args: argparse.Namespace) -> int:
+    from boarding_pass.env.seed import generate  # imported here: pulls in faker
+
+    counts = generate(args.out_dir)
+    for table, n in counts.items():
+        print(f"{table.ljust(22)} {n:>5} rows")
+    print(f"written  {args.out_dir}")
+    return 0
+
+
+def _env_check(args: argparse.Namespace) -> int:
+    from boarding_pass.env import checks
+    from boarding_pass.env.world import load_world
+
+    con = load_world(seed_dir=args.seed_dir)
+    cov = checks.coverage(con)
+    for line in checks.coverage_report(con, cov):
+        print(line)
+    problems = checks.invariant_problems(con)
+    missing = checks.missing_coverage(con, cov)
+    for problem in problems:
+        print(f"FAIL     {problem}", file=sys.stderr)
+    for gap in missing:
+        print(f"FAIL     coverage: {gap}", file=sys.stderr)
+    print("Result: " + ("FAIL" if problems or missing else "PASS"))
+    return 1 if problems or missing else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="boarding-pass")
     groups = parser.add_subparsers(dest="group", required=True)
@@ -70,6 +99,15 @@ def main(argv: list[str] | None = None) -> int:
     build.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR)
     build.add_argument("--doc", action="append", help="build only this doc_id (repeatable)")
     build.set_defaults(func=_corpus_build)
+
+    env = groups.add_parser("env", help="the database the support agent acts on")
+    env_cmds = env.add_subparsers(dest="command", required=True)
+    seed = env_cmds.add_parser("seed", help="regenerate the seed CSVs of the base world")
+    seed.add_argument("--out-dir", type=Path, default=DEFAULT_SEED_DIR)
+    seed.set_defaults(func=_env_seed)
+    check = env_cmds.add_parser("check", help="load the world, run the invariant checks, print coverage")
+    check.add_argument("--seed-dir", type=Path, default=DEFAULT_SEED_DIR)
+    check.set_defaults(func=_env_check)
 
     args = parser.parse_args(argv)
     return args.func(args)

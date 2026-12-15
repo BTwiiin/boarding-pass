@@ -1,0 +1,606 @@
+ticket_id,passenger_id,flight_id,direction,fare_paid,subscription_id,status,replaced_by,seat,checked_in_at
+1,1,44,outbound,79.99,,active,,16D,2026-05-24 08:51:00
+2,1,79,return,66.99,,active,,,
+3,2,28,outbound,26.99,,active,,17B,2026-05-05 12:45:00
+4,3,158,outbound,38.99,,active,,,
+5,4,79,outbound,99.99,,active,,,
+6,5,79,outbound,42.99,,active,,26B,2026-05-31 16:40:00
+7,6,79,outbound,116.99,,active,,8D,2026-05-31 19:52:00
+8,7,79,outbound,68.99,,active,,,
+9,8,129,outbound,121.99,,active,,4A,
+10,9,45,outbound,93.99,,active,,20A,2026-05-25 09:13:00
+11,10,45,outbound,135.99,,active,,15F,2026-05-25 23:42:00
+12,11,16,outbound,119.99,,active,,24A,2026-04-29 19:15:00
+13,11,86,return,116.99,,active,,4E,2026-05-31 19:32:00
+14,12,16,outbound,60.99,,active,,16E,2026-04-29 23:36:00
+15,12,86,return,173.99,,active,,26C,2026-05-31 22:01:00
+16,13,16,outbound,55.99,,active,,29D,2026-04-29 13:24:00
+17,13,86,return,172.99,,active,,27B,2026-05-31 20:44:00
+18,14,16,outbound,41.99,,active,,,
+19,14,86,return,131.99,,active,,19D,2026-05-31 23:03:00
+20,15,34,outbound,77.99,,active,,8E,2026-05-10 20:47:00
+21,16,102,outbound,275.99,,active,,,
+22,17,112,outbound,216.99,,active,,,
+23,18,127,outbound,55.99,,active,,,
+24,19,127,outbound,93.99,,active,,,
+25,20,27,outbound,63.99,,active,,,
+26,21,5,outbound,69.99,,active,,7D,2026-04-16 10:47:00
+27,21,35,return,191.99,,active,,25E,2026-05-12 05:29:00
+28,22,5,outbound,103.99,,active,,18A,2026-04-17 01:30:00
+29,22,35,return,98.99,,active,,8A,2026-05-12 09:37:00
+30,23,63,outbound,171.99,,active,,25F,2026-05-31 18:28:00
+31,24,14,outbound,41.99,,active,,9D,2026-04-24 23:10:00
+32,25,63,outbound,511.99,,active,,,
+33,25,83,return,392.99,,active,,17E,2026-05-31 20:12:00
+34,26,79,outbound,112.99,,active,,25E,2026-05-31 15:48:00
+35,26,90,return,48.99,,active,,17E,
+36,27,79,outbound,97.99,,active,,,
+37,27,90,return,101.99,,active,,,
+38,28,80,outbound,94.99,,active,,,
+39,28,98,return,94.99,,active,,,
+40,29,133,outbound,58.99,,active,,,
+41,30,152,outbound,140.99,,active,,,
+42,31,152,outbound,87.99,,active,,,
+43,32,18,outbound,224.99,,active,,11B,2026-04-30 22:45:00
+44,32,52,return,148.99,,active,,28E,2026-05-28 20:04:00
+45,33,10,outbound,582.99,,active,,11E,2026-04-21 10:16:00
+46,33,69,return,314.99,,active,,18D,
+47,34,2,outbound,130.99,,active,,15B,2026-04-15 05:17:00
+48,34,32,return,292.99,,active,,4A,2026-05-09 02:41:00
+49,35,53,outbound,121.99,,active,,22F,2026-05-29 12:43:00
+50,36,53,outbound,137.99,,active,,,
+51,37,53,outbound,68.99,,active,,22D,2026-05-28 14:07:00
+52,38,53,outbound,70.99,,active,,26F,2026-05-29 21:43:00
+53,39,120,outbound,102.99,,active,,15D,
+54,39,149,return,63.99,,active,,,
+55,40,25,outbound,429.99,,active,,14A,
+56,41,25,outbound,320.99,,active,,20D,2026-05-04 16:41:00
+57,42,110,outbound,176.99,,active,,,
+58,43,110,outbound,94.99,,active,,17D,
+59,44,30,outbound,160.99,,active,,16E,2026-05-08 03:41:00
+60,45,30,outbound,235.99,,active,,13A,2026-05-07 16:45:00
+61,46,140,outbound,295.99,,active,,,
+62,47,140,outbound,293.99,,active,,,
+63,48,105,outbound,97.99,,active,,18E,
+64,49,126,outbound,253.99,,active,,19C,
+65,50,126,outbound,215.99,,active,,5F,
+66,51,159,outbound,43.99,,active,,,
+67,52,159,outbound,54.99,,active,,,
+68,53,1,outbound,146.99,,active,,11A,2026-04-14 07:15:00
+69,54,1,outbound,103.99,,active,,26B,2026-04-14 17:55:00
+70,55,16,outbound,95.99,,active,,27B,2026-04-30 13:56:00
+71,55,33,return,274.99,,active,,,
+72,56,16,outbound,46.99,,active,,9E,2026-04-30 14:45:00
+73,56,33,return,294.99,,active,,23E,2026-05-10 01:47:00
+74,57,16,outbound,124.99,,active,,19C,2026-05-01 08:58:00
+75,57,33,return,110.99,,active,,14D,2026-05-10 00:08:00
+76,58,77,outbound,52.99,,active,,,
+77,59,3,outbound,157.99,,active,,4C,2026-04-16 12:14:00
+78,60,3,outbound,154.99,,active,,23F,2026-04-16 13:58:00
+79,61,145,outbound,94.99,,active,,,
+80,62,145,outbound,96.99,,active,,,
+81,63,10,outbound,518.99,,active,,20A,2026-04-22 14:02:00
+82,63,69,return,383.99,,active,,21A,2026-05-31 08:46:00
+83,64,10,outbound,501.99,,active,,16C,2026-04-20 20:17:00
+84,64,69,return,308.99,,active,,11D,
+85,65,155,outbound,56.99,,active,,,
+86,65,160,return,84.99,,active,,21F,
+87,66,155,outbound,105.99,,active,,,
+88,66,160,return,130.99,,active,,13D,
+89,67,71,outbound,82.99,,active,,30D,2026-05-31 20:50:00
+90,67,123,return,170.99,,active,,28F,
+91,68,71,outbound,114.99,,active,,17E,
+92,68,123,return,182.99,,active,,,
+93,69,71,outbound,196.99,,active,,15E,2026-05-31 22:38:00
+94,69,123,return,110.99,,active,,,
+95,70,95,outbound,68.99,,active,,28A,
+96,71,95,outbound,125.99,,active,,,
+97,72,95,outbound,92.99,,active,,11B,
+98,73,95,outbound,80.99,,active,,,
+99,74,6,outbound,220.99,,active,,27E,2026-04-16 05:19:00
+100,75,6,outbound,136.99,,active,,,
+101,76,131,outbound,50.99,,active,,,
+102,77,2,outbound,295.99,,active,,1A,
+103,77,32,return,195.99,,active,,11E,2026-05-09 12:47:00
+104,78,61,outbound,103.99,,active,,22B,2026-05-31 06:44:00
+105,78,115,return,78.99,,active,,8E,
+106,79,61,outbound,105.99,,active,,24A,2026-05-30 17:14:00
+107,79,115,return,162.99,,active,,,
+108,80,141,outbound,174.99,,active,,,
+109,81,37,outbound,158.99,,active,,15C,2026-05-14 05:41:00
+110,82,146,outbound,106.99,,active,,,
+111,83,146,outbound,101.99,,active,,,
+112,84,146,outbound,137.99,,active,,,
+113,85,71,outbound,103.99,,active,,,
+114,85,123,return,224.99,,active,,,
+115,86,71,outbound,156.99,,active,,,
+116,86,123,return,84.99,,active,,25F,
+117,87,139,outbound,137.99,,active,,,
+118,88,139,outbound,161.99,,active,,,
+119,89,48,outbound,81.99,,active,,8D,2026-05-28 11:47:00
+120,89,111,return,45.99,,active,,,
+121,90,48,outbound,101.99,,active,,10A,2026-05-28 19:10:00
+122,90,111,return,57.99,,active,,10A,
+123,91,148,outbound,79.99,,active,,22F,
+124,92,109,outbound,120.99,,active,,23E,
+125,92,140,return,327.99,,active,,,
+126,93,109,outbound,240.99,,active,,,
+127,93,140,return,352.99,,active,,,
+128,94,109,outbound,131.99,,active,,10F,
+129,94,140,return,256.99,,active,,,
+130,95,6,outbound,144.99,,active,,12F,2026-04-17 02:27:00
+131,95,66,return,82.99,,active,,,
+132,96,81,outbound,156.99,,active,,,
+133,96,102,return,323.99,,active,,,
+134,97,19,outbound,65.99,,active,,28D,2026-05-02 09:26:00
+135,98,65,outbound,127.99,,active,,10D,2026-05-31 21:55:00
+136,99,116,outbound,74.99,,active,,,
+137,99,138,return,96.99,,active,,23C,
+138,100,137,outbound,270.99,,active,,,
+139,101,137,outbound,207.99,,active,,,
+140,102,130,outbound,137.99,,active,,,
+141,103,82,outbound,152.99,,active,,,
+142,103,109,return,272.99,,active,,,
+143,104,111,outbound,27.99,,active,,,
+144,105,111,outbound,30.99,,active,,,
+145,106,60,outbound,57.99,,active,,10E,2026-05-30 14:54:00
+146,106,119,return,58.99,,active,,,
+147,107,60,outbound,106.99,,active,,6E,2026-05-30 16:26:00
+148,107,119,return,67.99,,active,,,
+149,108,60,outbound,52.99,,active,,1A,2026-05-30 05:49:00
+150,108,119,return,70.99,,active,,,
+151,109,60,outbound,74.99,,active,,10F,2026-05-29 19:16:00
+152,109,119,return,88.99,,active,,,
+153,110,76,outbound,46.99,,active,,,
+154,110,122,return,50.99,,active,,,
+155,111,75,outbound,215.99,,active,,21F,
+156,112,120,outbound,65.99,,active,,,
+157,112,149,return,109.99,,active,,14E,
+158,113,120,outbound,114.99,,active,,,
+159,113,149,return,51.99,,active,,,
+160,114,120,outbound,101.99,,active,,,
+161,114,149,return,97.99,,active,,2C,
+162,115,120,outbound,97.99,,active,,,
+163,115,149,return,70.99,,active,,,
+164,116,64,outbound,158.99,,active,,,
+165,117,147,outbound,145.99,,active,,,
+166,117,149,return,54.99,,active,,,
+167,118,49,outbound,74.99,,active,,6B,2026-05-28 14:46:00
+168,119,58,outbound,64.99,,active,,19D,2026-05-30 17:03:00
+169,120,58,outbound,92.99,,active,,26D,2026-05-30 13:27:00
+170,121,58,outbound,157.99,,active,,27B,2026-05-31 06:16:00
+171,122,61,outbound,96.99,,active,,28D,2026-05-31 21:33:00
+172,123,61,outbound,170.99,,active,,25A,2026-05-31 22:37:00
+173,124,61,outbound,59.99,,active,,,
+174,125,61,outbound,165.99,,active,,12E,2026-05-31 15:48:00
+175,126,53,outbound,56.99,,active,,20A,2026-05-30 05:19:00
+176,126,78,return,27.99,,active,,,
+177,127,59,outbound,39.99,,active,,3E,2026-05-29 14:02:00
+178,128,87,outbound,91.99,,active,,,
+179,128,121,return,150.99,,active,,,
+180,129,41,outbound,161.99,,active,,6B,2026-05-22 16:23:00
+181,129,107,return,99.99,,active,,13E,
+182,130,41,outbound,109.99,,active,,20A,2026-05-24 05:58:00
+183,130,107,return,87.99,,active,,,
+184,131,142,outbound,114.99,,active,,,
+185,132,142,outbound,64.99,,active,,4A,
+186,133,128,outbound,97.99,,active,,24B,
+187,133,156,return,263.99,,active,,,
+188,134,144,outbound,140.99,,active,,,
+189,135,29,outbound,118.99,,active,,1E,
+190,135,94,return,118.99,,active,,,
+191,136,29,outbound,122.99,,active,,,
+192,136,94,return,140.99,,active,,,
+193,137,21,outbound,129.99,,active,,26E,2026-05-03 06:18:00
+194,137,53,return,104.99,,active,,5D,2026-05-29 11:10:00
+195,138,21,outbound,133.99,,active,,4F,2026-05-02 11:43:00
+196,138,53,return,105.99,,active,,16E,2026-05-30 04:38:00
+197,139,47,outbound,147.99,,active,,24E,2026-05-26 21:15:00
+198,140,8,outbound,80.99,,active,,26A,2026-04-19 03:13:00
+199,141,128,outbound,133.99,,active,,,
+200,141,156,return,108.99,,active,,18F,
+201,142,128,outbound,155.99,,active,,,
+202,142,156,return,214.99,,active,,,
+203,143,128,outbound,84.99,,active,,25B,
+204,143,156,return,161.99,,active,,,
+205,144,15,outbound,35.99,,active,,4F,2026-04-24 22:45:00
+206,145,103,outbound,67.99,,active,,,
+207,146,103,outbound,114.99,,active,,,
+208,147,80,outbound,75.99,,active,,18B,2026-05-31 15:14:00
+209,147,98,return,108.99,,active,,,
+210,148,17,outbound,62.99,,active,,20B,2026-05-02 01:25:00
+211,148,51,return,62.99,,active,,18A,2026-05-30 02:14:00
+212,149,151,outbound,220.99,,active,,,
+213,150,132,outbound,99.99,,active,,2D,
+214,151,56,outbound,356.99,,active,,3B,2026-05-30 05:50:00
+215,152,43,outbound,174.99,,active,,23C,2026-05-23 12:32:00
+216,153,22,outbound,104.99,,active,,29C,2026-05-04 07:39:00
+217,153,94,return,144.99,,active,,,
+218,154,40,outbound,151.99,,active,,9D,2026-05-20 17:06:00
+219,154,92,return,120.99,,active,,12E,
+220,155,108,outbound,78.99,,active,,,
+221,156,72,outbound,34.99,,active,,1F,
+222,156,100,return,102.99,,active,,,
+223,157,72,outbound,51.99,,active,,,
+224,157,100,return,69.99,,active,,,
+225,158,10,outbound,545.99,,active,,4B,2026-04-21 09:09:00
+226,158,42,return,448.99,,active,,7D,2026-05-23 22:07:00
+227,159,10,outbound,219.99,,active,,10D,2026-04-21 06:07:00
+228,159,42,return,368.99,,active,,18D,2026-05-23 08:22:00
+229,160,10,outbound,269.99,,active,,14F,2026-04-20 20:03:00
+230,160,42,return,455.99,,active,,5F,
+231,161,10,outbound,342.99,,active,,27A,2026-04-21 08:52:00
+232,161,42,return,271.99,,active,,3C,2026-05-22 18:45:00
+233,162,26,outbound,146.99,,active,,28E,2026-05-04 22:49:00
+234,163,67,outbound,86.99,,active,,,
+235,164,155,outbound,86.99,,active,,14E,
+236,165,99,outbound,151.99,,active,,,
+237,166,99,outbound,273.99,,active,,,
+238,167,88,outbound,93.99,,active,,,
+239,168,38,outbound,53.99,,active,,4C,2026-05-19 07:01:00
+240,169,38,outbound,58.99,,active,,,
+241,170,31,outbound,27.99,,active,,22E,2026-05-07 10:08:00
+242,171,31,outbound,35.99,,active,,4F,2026-05-08 02:26:00
+243,172,24,outbound,144.99,,active,,21B,2026-05-03 04:39:00
+244,172,68,return,100.99,,active,,,
+245,173,24,outbound,88.99,,active,,22A,2026-05-03 23:06:00
+246,173,68,return,120.99,,active,,,
+247,174,106,outbound,147.99,,active,,,
+248,175,11,outbound,43.99,,active,,21C,2026-04-21 21:20:00
+249,176,11,outbound,46.99,,active,,5D,2026-04-22 21:59:00
+250,177,74,outbound,175.99,,active,,19A,
+251,178,93,outbound,259.99,,active,,,
+252,179,124,outbound,81.99,,active,,,
+253,180,62,outbound,138.99,,active,,,
+254,180,105,return,77.99,,active,,,
+255,181,9,outbound,109.99,,active,,5F,2026-04-18 15:00:00
+256,182,143,outbound,52.99,,active,,,
+257,183,143,outbound,114.99,,active,,,
+258,184,16,outbound,75.99,,active,,20E,2026-05-01 03:30:00
+259,184,33,return,152.99,,active,,16A,2026-05-10 14:05:00
+260,185,16,outbound,91.99,,active,,8B,2026-04-30 05:31:00
+261,185,33,return,137.99,,active,,11D,2026-05-10 01:05:00
+262,186,16,outbound,53.99,,active,,16D,2026-05-01 06:51:00
+263,186,33,return,229.99,,active,,30F,2026-05-08 19:23:00
+264,187,16,outbound,96.99,,active,,17A,2026-05-01 06:08:00
+265,187,33,return,202.99,,active,,6C,2026-05-10 07:27:00
+266,188,121,outbound,232.99,,active,,,
+267,189,121,outbound,258.99,,active,,4E,
+268,190,60,outbound,50.99,,active,,11A,2026-05-30 23:06:00
+269,190,119,return,49.99,,active,,,
+270,191,7,outbound,136.99,,active,,,
+271,192,7,outbound,110.99,,active,,,
+272,193,7,outbound,163.99,,active,,,
+273,194,30,outbound,121.99,,active,,11D,2026-05-07 23:39:00
+274,194,70,return,299.99,,active,,30A,2026-05-31 10:20:00
+275,195,30,outbound,137.99,,active,,27E,2026-05-06 16:49:00
+276,195,70,return,239.99,,active,,21C,
+277,196,150,outbound,69.99,,active,,,
+278,197,150,outbound,62.99,,active,,,
+279,198,72,outbound,22.99,,active,,21C,2026-05-30 21:02:00
+280,198,125,return,146.99,,active,,,
+281,199,72,outbound,47.99,,active,,12B,2026-05-31 07:02:00
+282,199,125,return,122.99,,active,,,
+283,200,12,outbound,72.99,,active,,18E,2026-04-24 18:55:00
+284,200,86,return,96.99,,active,,,
+285,201,89,outbound,113.99,,active,,10B,
+286,202,89,outbound,173.99,,active,,5A,
+287,203,89,outbound,79.99,,active,,,
+288,204,154,outbound,83.99,,active,,,
+289,205,154,outbound,50.99,,active,,,
+290,206,154,outbound,36.99,,active,,20F,
+291,207,97,outbound,144.99,,active,,,
+292,207,130,return,160.99,,active,,,
+293,208,51,outbound,69.99,,active,,,
+294,208,76,return,44.99,,active,,28F,2026-05-31 17:30:00
+295,209,4,outbound,88.99,,active,,5F,2026-04-16 04:45:00
+296,210,23,outbound,219.99,,active,,27F,2026-05-02 22:33:00
+297,210,46,return,40.99,,active,,18A,2026-05-26 12:09:00
+298,211,23,outbound,205.99,,active,,14E,2026-05-02 18:24:00
+299,211,46,return,59.99,,active,,22F,2026-05-27 14:36:00
+300,212,18,outbound,448.99,,active,,3E,2026-04-30 14:09:00
+301,212,52,return,186.99,,active,,15C,2026-05-29 02:46:00
+302,213,18,outbound,450.99,,active,,30B,2026-04-30 19:47:00
+303,213,52,return,408.99,,active,,30B,2026-05-30 07:00:00
+304,214,13,outbound,470.99,,active,,18A,2026-04-24 23:26:00
+305,214,65,return,321.99,,active,,27F,2026-05-30 12:26:00
+306,215,92,outbound,157.99,,active,,,
+307,216,92,outbound,183.99,,active,,6E,
+308,217,92,outbound,103.99,,active,,,
+309,218,134,outbound,94.99,,active,,20D,
+310,219,138,outbound,67.99,,active,,,
+311,220,138,outbound,65.99,,active,,,
+312,221,138,outbound,144.99,,active,,,
+313,222,72,outbound,58.99,,active,,17E,2026-05-30 15:59:00
+314,222,125,return,109.99,,active,,,
+315,223,85,outbound,309.99,,active,,7F,2026-05-31 22:58:00
+316,224,46,outbound,91.99,,active,,28A,2026-05-26 17:16:00
+317,224,116,return,50.99,,active,,1E,
+318,225,157,outbound,46.99,,active,,,
+319,226,96,outbound,34.99,,active,,,
+320,226,108,return,50.99,,active,,,
+321,227,39,outbound,100.99,,active,,,
+322,228,39,outbound,125.99,,active,,,
+323,229,39,outbound,88.99,,active,,14F,
+324,230,118,outbound,105.99,,active,,,
+325,231,55,outbound,99.99,,active,,19E,2026-05-29 14:49:00
+326,232,100,outbound,140.99,,active,,17C,
+327,232,117,return,95.99,,active,,,
+328,233,131,outbound,63.99,,active,,15D,
+329,233,153,return,88.99,,active,,,
+330,234,31,outbound,18.99,,active,,4E,2026-05-08 17:22:00
+331,234,73,return,34.99,,active,,17F,
+332,235,31,outbound,24.99,,active,,6B,2026-05-08 00:27:00
+333,235,73,return,41.99,,active,,26D,2026-05-31 16:20:00
+334,236,104,outbound,54.99,,active,,,
+335,237,91,outbound,47.99,,active,,,
+336,238,91,outbound,113.99,,active,,,
+337,239,101,outbound,113.99,,active,,,
+338,240,101,outbound,126.99,,active,,,
+339,241,101,outbound,74.99,,active,,,
+340,242,41,outbound,107.99,,active,,17F,2026-05-23 09:00:00
+341,242,107,return,74.99,,active,,,
+342,243,136,outbound,131.99,,active,,29B,
+343,244,50,outbound,107.99,,active,,,
+344,245,54,outbound,280.99,,active,,19B,
+345,246,15,outbound,42.99,,active,,17D,2026-04-26 03:49:00
+346,246,20,return,35.99,,active,,3D,2026-05-01 12:12:00
+347,247,15,outbound,22.99,,active,,10C,2026-04-25 11:22:00
+348,247,20,return,38.99,,active,,22A,2026-05-02 22:47:00
+349,248,22,outbound,108.99,,active,,21F,2026-05-02 15:25:00
+350,248,94,return,141.99,,active,,,
+351,249,22,outbound,71.99,,active,,17C,2026-05-03 14:57:00
+352,249,94,return,148.99,,active,,,
+353,250,135,outbound,110.99,,active,,,
+354,251,135,outbound,86.99,,active,,16B,
+355,252,114,outbound,119.99,,active,,,
+356,253,51,outbound,76.99,,active,,4F,2026-05-28 08:27:00
+357,253,76,return,86.99,,active,,14A,2026-05-31 20:31:00
+358,254,51,outbound,77.99,,active,,8E,2026-05-30 01:47:00
+359,254,76,return,61.99,,active,,,
+360,255,51,outbound,49.99,,active,,7C,2026-05-29 06:45:00
+361,255,76,return,52.99,,active,,,
+362,256,113,outbound,95.99,,active,,,
+363,257,113,outbound,84.99,,active,,,
+364,258,28,outbound,51.99,,active,,19A,2026-05-04 07:57:00
+365,258,84,return,43.99,,active,,4C,2026-05-31 17:39:00
+366,259,28,outbound,36.99,,active,,18D,2026-05-05 20:52:00
+367,259,84,return,30.99,,active,,,
+368,260,57,outbound,161.99,,active,,18B,
+369,260,105,return,47.99,,active,,,
+370,261,5,outbound,129.99,,active,,16E,2026-04-17 06:22:00
+371,261,35,return,100.99,,active,,26D,2026-05-11 15:13:00
+372,262,68,outbound,135.99,,active,,,
+373,263,68,outbound,205.99,,active,,,
+374,264,68,outbound,156.99,,active,,,
+375,265,68,outbound,124.99,,active,,,
+376,266,36,outbound,303.99,,active,,5C,2026-05-13 13:22:00
+377,267,36,outbound,163.99,,active,,2C,2026-05-12 05:53:00
+378,268,36,outbound,336.99,,active,,20F,2026-05-12 22:50:00
+379,269,131,outbound,102.99,,active,,,
+380,269,153,return,89.99,,active,,,
+381,270,154,outbound,87.99,,active,,15A,
+382,271,154,outbound,71.99,,active,,,
+383,272,80,outbound,89.99,,active,,26E,2026-05-31 17:49:00
+384,272,98,return,98.99,,active,,,
+385,273,80,outbound,116.99,,active,,,
+386,273,98,return,173.99,,active,,,
+387,274,77,outbound,33.99,,active,,8A,
+388,275,77,outbound,23.99,,active,,9C,2026-05-31 11:21:00
+389,276,77,outbound,38.99,,active,,22C,2026-05-31 16:40:00
+390,277,77,outbound,24.99,,active,,24D,
+391,278,14,outbound,24.99,,active,,16A,2026-04-24 19:47:00
+392,278,90,return,98.99,,active,,,
+393,279,51,outbound,87.99,,active,,10A,2026-05-28 19:49:00
+394,279,76,return,48.99,,active,,30A,2026-05-31 22:17:00
+395,280,121,outbound,199.99,,active,,,
+396,281,121,outbound,127.99,,active,,7F,
+397,282,121,outbound,117.99,,active,,,
+398,283,38,outbound,55.99,,active,,12C,2026-05-19 04:06:00
+399,284,38,outbound,78.99,,active,,19B,2026-05-19 13:31:00
+400,285,127,outbound,42.99,,active,,,
+401,285,145,return,79.99,,active,,,
+402,286,127,outbound,82.99,,active,,1A,
+403,286,145,return,82.99,,active,,8D,
+404,287,127,outbound,87.99,,active,,,
+405,287,145,return,81.99,,active,,,
+406,288,2,outbound,211.99,,active,,23D,2026-04-15 01:57:00
+407,289,16,outbound,67.99,,active,,17F,2026-04-30 00:32:00
+408,289,86,return,119.99,,active,,,
+409,290,16,outbound,61.99,,active,,19A,2026-04-30 21:33:00
+410,290,86,return,204.99,,active,,29B,2026-05-31 20:58:00
+411,291,16,outbound,73.99,,active,,22E,2026-04-30 17:58:00
+412,291,86,return,198.99,,active,,,
+413,292,16,outbound,76.99,,active,,18E,2026-04-29 13:35:00
+414,292,86,return,125.99,,active,,,
+415,293,3,outbound,233.99,,active,,20B,2026-04-16 23:03:00
+416,294,3,outbound,131.99,,active,,11B,2026-04-15 18:33:00
+417,295,3,outbound,221.99,,active,,25B,2026-04-16 04:00:00
+418,296,131,outbound,80.99,,active,,,
+419,297,80,outbound,92.99,,active,,6D,2026-05-31 22:45:00
+420,297,98,return,85.99,,active,,,
+421,298,82,outbound,367.99,,active,,2F,
+422,299,3,outbound,169.99,,active,,29D,2026-04-15 20:31:00
+423,300,3,outbound,231.99,,active,,29E,2026-04-15 18:12:00
+424,301,133,outbound,144.99,,active,,,
+425,302,148,outbound,228.99,,active,,,
+426,303,49,outbound,212.99,,active,,9B,2026-05-29 13:03:00
+427,304,17,outbound,42.99,,active,,9F,2026-05-01 18:08:00
+428,305,17,outbound,50.99,,active,,23C,2026-04-30 23:27:00
+429,305,51,return,78.99,,active,,10E,2026-05-28 19:24:00
+430,306,13,outbound,542.99,,active,,30F,2026-04-25 14:10:00
+431,306,65,return,194.99,,active,,8B,2026-05-31 14:12:00
+432,307,47,outbound,164.99,,active,,16D,2026-05-26 19:42:00
+433,308,25,outbound,481.99,,active,,30B,2026-05-03 10:12:00
+434,309,25,outbound,502.99,,active,,26E,2026-05-04 10:42:00
+435,310,25,outbound,265.99,,active,,17A,2026-05-04 10:30:00
+436,311,81,outbound,107.99,,active,,,
+437,311,102,return,295.99,,active,,16B,
+438,312,54,outbound,183.99,,active,,,
+439,313,67,outbound,110.99,,active,,11C,2026-05-30 15:53:00
+440,314,103,outbound,44.99,,active,,,
+441,315,126,outbound,233.99,,active,,,
+442,316,41,outbound,110.99,,active,,25B,2026-05-23 16:41:00
+443,316,107,return,86.99,,active,,,
+444,317,59,outbound,48.99,,active,,13A,2026-05-29 16:48:00
+445,318,70,outbound,313.99,,active,,14A,
+446,319,70,outbound,243.99,,active,,,
+447,320,130,outbound,162.99,,active,,,
+448,321,130,outbound,148.99,,active,,20E,
+449,322,19,outbound,62.99,,active,,6E,2026-04-30 20:26:00
+450,323,97,outbound,176.99,,active,,18B,
+451,323,130,return,176.99,,active,,,
+452,324,97,outbound,61.99,,active,,,
+453,324,130,return,110.99,,active,,,
+454,325,97,outbound,141.99,,active,,,
+455,325,130,return,251.99,,active,,,
+456,326,44,outbound,59.99,,active,,2D,
+457,327,44,outbound,38.99,,active,,9E,2026-05-25 02:05:00
+458,328,44,outbound,42.99,,active,,7A,2026-05-24 03:10:00
+459,329,44,outbound,27.99,,active,,2B,2026-05-24 05:54:00
+460,330,28,outbound,33.99,,active,,15A,2026-05-05 00:26:00
+461,331,28,outbound,32.99,,active,,,
+462,332,87,outbound,146.99,,active,,,
+463,332,121,return,200.99,,active,,,
+464,333,87,outbound,71.99,,active,,,
+465,333,121,return,131.99,,active,,,
+466,334,50,outbound,206.99,,active,,16F,
+467,335,50,outbound,115.99,,active,,,
+468,336,22,outbound,66.99,,active,,28F,2026-05-02 20:58:00
+469,336,94,return,123.99,,active,,20A,
+470,337,22,outbound,92.99,,active,,26D,2026-05-02 19:24:00
+471,337,94,return,73.99,,active,,,
+472,338,41,outbound,239.99,,active,,6A,2026-05-24 11:07:00
+473,338,107,return,49.99,,active,,,
+474,339,2,outbound,125.99,,active,,,
+475,340,2,outbound,157.99,,active,,3E,2026-04-14 12:27:00
+476,341,126,outbound,191.99,,active,,,
+477,342,13,outbound,256.99,,active,,16D,2026-04-26 00:08:00
+478,342,65,return,391.99,,active,,,
+479,343,13,outbound,220.99,,active,,11B,2026-04-25 14:11:00
+480,343,65,return,315.99,,active,,,
+481,344,13,outbound,187.99,,active,,13D,2026-04-25 17:00:00
+482,344,65,return,409.99,,active,,,
+483,345,13,outbound,244.99,,active,,10F,2026-04-25 09:50:00
+484,345,65,return,299.99,,active,,28A,2026-05-30 11:14:00
+485,346,25,outbound,289.99,,active,,8F,2026-05-03 03:37:00
+486,347,7,outbound,120.99,,active,,13B,
+487,348,157,outbound,61.99,,active,,,
+488,349,157,outbound,95.99,,active,,,
+489,350,83,outbound,168.99,,active,,,
+490,351,2,outbound,293.99,,active,,13C,2026-04-14 21:23:00
+491,351,32,return,220.99,,active,,26A,2026-05-08 15:10:00
+492,352,141,outbound,149.99,,active,,15B,
+493,353,141,outbound,190.99,,active,,10F,
+494,354,141,outbound,125.99,,active,,,
+495,355,141,outbound,147.99,,active,,27F,
+496,356,87,outbound,113.99,,active,,25D,
+497,356,110,return,221.99,,active,,,
+498,357,87,outbound,157.99,,active,,,
+499,357,110,return,87.99,,active,,,
+500,358,133,outbound,132.99,,active,,,
+501,359,133,outbound,49.99,,active,,,
+502,360,5,outbound,58.99,,active,,19E,2026-04-17 11:57:00
+503,360,35,return,196.99,,active,,21F,2026-05-11 03:23:00
+504,361,5,outbound,94.99,,active,,4E,2026-04-15 20:00:00
+505,361,35,return,161.99,,active,,24B,2026-05-11 19:50:00
+506,362,109,outbound,247.99,,active,,,
+507,363,116,outbound,77.99,,active,,14C,
+508,364,143,outbound,86.99,,active,,,
+509,365,123,outbound,139.99,,active,,,
+510,366,123,outbound,93.99,,active,,14F,
+511,367,123,outbound,102.99,,active,,,
+512,368,73,outbound,64.99,,active,,14D,
+513,369,73,outbound,32.99,,active,,10E,2026-05-31 06:29:00
+514,370,73,outbound,66.99,,active,,22C,2026-05-31 21:35:00
+515,371,103,outbound,120.99,,active,,2E,
+516,372,103,outbound,109.99,,active,,,
+517,373,152,outbound,119.99,,active,,,
+518,374,36,outbound,228.99,,active,,2F,2026-05-11 20:22:00
+519,374,93,return,409.99,,active,,1B,
+520,375,46,outbound,77.99,,active,,10A,2026-05-28 04:36:00
+521,375,116,return,62.99,,active,,,
+522,376,46,outbound,129.99,,active,,30D,2026-05-28 00:08:00
+523,376,116,return,55.99,,active,,,
+524,377,88,outbound,31.99,,active,,,
+525,377,113,return,67.99,,active,,3D,
+526,378,150,outbound,118.99,,active,,,
+527,379,21,outbound,72.99,,active,,26F,2026-05-02 17:49:00
+528,380,21,outbound,76.99,,active,,23E,2026-05-03 03:17:00
+529,381,5,outbound,110.99,,active,,23B,2026-04-16 05:11:00
+530,381,35,return,183.99,,active,,13C,2026-05-11 23:38:00
+531,382,5,outbound,121.99,,active,,25E,2026-04-17 04:00:00
+532,382,35,return,171.99,,active,,13B,2026-05-11 12:33:00
+533,383,21,outbound,81.99,,active,,17A,2026-05-02 16:45:00
+534,383,53,return,65.99,,active,,24A,2026-05-28 10:27:00
+535,384,144,outbound,86.99,,active,,,
+536,385,144,outbound,104.99,,active,,,
+537,386,144,outbound,141.99,,active,,,
+538,387,144,outbound,203.99,,active,,18A,
+539,388,127,outbound,99.99,,active,,,
+540,388,145,return,78.99,,active,,29E,
+541,389,23,outbound,126.99,,active,,22F,2026-05-03 23:05:00
+542,390,23,outbound,257.99,,active,,26D,2026-05-03 17:51:00
+543,391,37,outbound,305.99,,active,,9F,2026-05-14 14:41:00
+544,392,21,outbound,57.99,,active,,3F,2026-05-03 08:36:00
+545,393,87,outbound,145.99,,active,,7B,
+546,393,121,return,136.99,,active,,,
+547,394,87,outbound,167.99,,active,,16C,
+548,394,121,return,175.99,,active,,,
+549,395,99,outbound,112.99,,active,,29F,
+550,396,43,outbound,90.99,,active,,3B,2026-05-23 18:35:00
+551,397,60,outbound,91.99,,active,,19C,2026-05-30 04:21:00
+552,397,119,return,65.99,,active,,,
+553,398,57,outbound,159.99,,active,,,
+554,398,91,return,50.99,,active,,,
+555,399,83,outbound,170.99,,active,,23D,2026-05-31 18:25:00
+556,400,83,outbound,400.99,,active,,,
+557,401,83,outbound,356.99,,active,,26D,2026-05-31 19:19:00
+558,402,150,outbound,154.99,,active,,,
+559,403,150,outbound,142.99,,active,,,
+560,404,67,outbound,127.99,,active,,19A,2026-05-31 15:39:00
+561,405,67,outbound,220.99,,active,,15E,2026-05-31 12:53:00
+562,406,68,outbound,260.99,,active,,,
+563,407,68,outbound,112.99,,active,,,
+564,408,68,outbound,210.99,,active,,,
+565,409,68,outbound,234.99,,active,,1C,
+566,410,17,outbound,79.99,,active,,30B,2026-05-01 20:26:00
+567,411,17,outbound,38.99,,active,,17C,2026-05-01 12:55:00
+568,412,17,outbound,46.99,,active,,6F,2026-05-01 01:46:00
+569,413,17,outbound,84.99,,active,,,
+570,414,40,outbound,84.99,,active,,3C,2026-05-20 14:53:00
+571,414,92,return,200.99,,active,,,
+572,415,113,outbound,88.99,,active,,,
+573,416,14,outbound,23.99,,active,,12C,2026-04-26 04:23:00
+574,416,59,return,41.99,,active,,28B,2026-05-29 18:53:00
+575,417,67,outbound,218.99,,active,,2B,2026-05-30 14:54:00
+576,418,67,outbound,161.99,,active,,21F,2026-05-31 07:08:00
+577,419,80,outbound,57.99,,active,,,
+578,419,98,return,133.99,,active,,,
+579,420,80,outbound,103.99,,active,,22B,2026-05-31 17:05:00
+580,420,98,return,106.99,,active,,,
+581,421,22,outbound,51.99,,active,,25F,2026-05-02 22:20:00
+582,421,94,return,78.99,,active,,,
+583,422,54,outbound,181.99,,active,,4C,
+584,423,54,outbound,244.99,,active,,,
+585,424,103,outbound,46.99,,active,,,
+586,425,103,outbound,81.99,,active,,,
+587,426,103,outbound,87.99,,active,,,
+588,427,102,outbound,0.00,6,active,,,
+589,428,120,outbound,0.00,7,active,,7E,
+590,429,120,outbound,132.99,,active,,,
+591,430,103,outbound,0.00,10,active,,,
+592,431,80,outbound,0.00,1,active,,28B,
+593,431,98,return,0.00,1,active,,,
+594,432,98,outbound,0.00,18,active,,,
+595,433,31,outbound,0.00,24,active,,5B,2026-05-09 00:54:00
+596,434,31,outbound,31.99,,active,,8C,2026-05-07 15:15:00
+597,435,23,outbound,0.00,13,active,,21B,2026-05-04 07:10:00
+598,436,32,outbound,0.00,8,active,,14B,2026-05-09 07:12:00
+599,437,102,outbound,0.00,16,active,,,
+600,438,40,outbound,0.00,25,active,,5F,2026-05-20 11:00:00
+601,438,92,return,0.00,25,active,,,
+602,439,40,outbound,207.99,,active,,,
+603,439,92,return,113.99,,active,,23A,
+604,440,115,outbound,0.00,15,active,,,
+605,441,30,outbound,0.00,22,active,,1E,2026-05-07 13:46:00
