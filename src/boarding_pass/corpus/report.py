@@ -35,7 +35,7 @@ COMPARE_GROUPS = [("gcc-hu", "gcc-mt", "gcc-uk"), ("eu261", "uk261")]
 
 # The gcc-page notice says these Hungary clauses are not enforced against consumers.
 # Until the HTML parser reads them from gcc-page itself, they are listed here.
-NOTICE_DOC, NOTICE_CLAUSES = "gcc-hu", ("17.2.2", "17.2.5", "18.2.9")
+NOTICE_ID = "gcc-page#notice-unenforced-clauses"  # cites clauses of the Hungary conditions
 
 # Operating-company names ("<Name> Hungary Ltd.", "<Name> UK Limited", ...) differ between otherwise
 # identical clauses; mask them so only real wording differences count.
@@ -191,23 +191,33 @@ def _cross_group(by_doc: dict[str, list[Section]], group: tuple[str, ...]) -> li
 
 
 def _notice_check(by_doc: dict[str, list[Section]], failures: list[str]) -> list[str]:
-    if NOTICE_DOC not in by_doc:
+    """The conditions page's notice names clauses of the Hungary conditions without naming a
+    version: each cited clause must exist in the downloaded gcc-hu, or the versions differ."""
+    notice_doc = NOTICE_ID.split("#", 1)[0]
+    if notice_doc not in by_doc:
         return []
-    paths = {s.path: s for s in by_doc[NOTICE_DOC]}
-    out = ["## Cross-document: gcc-page notice vs gcc-hu", ""]
-    for clause in NOTICE_CLAUSES:
-        section = paths.get(clause)
+    notice = next((s for s in by_doc[notice_doc] if s.section_id == NOTICE_ID), None)
+    out = [f"## Cross-document: {NOTICE_ID} vs the conditions it cites", ""]
+    if notice is None or not notice.refs:
+        msg = f"{NOTICE_ID} missing or cites no clauses"
+        failures.append(msg)
+        return out + [f"- **{msg}**", ""]
+    by_id = {s.section_id: s for secs in by_doc.values() for s in secs}
+    for ref in notice.refs:
+        section = by_id.get(ref)
+        target_doc = ref.split("#", 1)[0]
         if section is None:
             msg = (
-                f"VERSION MISMATCH: the gcc-page notice cites clause {clause} of the Hungary conditions, "
-                f"but {NOTICE_DOC}#{clause} does not exist in the downloaded {NOTICE_DOC}"
+                f"VERSION MISMATCH: the notice cites clause {ref.split('#', 1)[1]}, but {ref} does not "
+                f"exist in the downloaded {target_doc}"
+                if target_doc in by_doc else f"{ref}: {target_doc} not built in this run"
             )
             failures.append(msg)
             out.append(f"- **{msg}**")
         else:
-            parent = paths.get(section.parent_id.split("#", 1)[1]) if section.parent_id else None
+            parent = by_id.get(section.parent_id) if section.parent_id else None
             parent_title = f" (under {parent.path} {parent.title})" if parent else ""
-            out.append(f"- `{section.section_id}` present{parent_title}: {_excerpt(section.text, 120)}")
+            out.append(f"- `{ref}` present{parent_title}: {_excerpt(section.text, 120)}")
     return out + [""]
 
 

@@ -153,3 +153,34 @@ Section paths (prefix `{doc_id}#`):
   fails if any section ID or citation contains a listed term. The build also fails if the file is
   missing.
 - The asterisk in the 6.1 table header is kept as printed; the document has no matching note.
+
+## 2026-12-15: web pages (frozen: gcc-page, help-adding-baggage, help-checked-baggage)
+
+Extraction (`html_pages.py`, BeautifulSoup with Python's built-in html.parser; rule-based,
+verbatim). Selectors:
+- Removed everywhere: `script, style, noscript, svg, template`.
+- Page chrome removed from the content and counted in the report: `button`,
+  `div.help-center-feedback`, `section.accordion-item__body__footer`, `nav`.
+- Help pages: content root `main main div.self-service-helpcenter`, title
+  `header.content__page-title h1`. Each top-level block of the root is one section: the untitled
+  first block -> `intro` (with the page title as its first line); a block with a collapsible
+  panel header (`div.accordion-header`) or an `h3` -> slug of that heading (e.g.
+  `excess-baggage`), citation = the heading as printed. An untitled block after a headed one
+  continues it. The block headed "Recommended topics" and everything after it are page chrome.
+- Conditions page: content root `article#info`, title `h1`. One section per operating company,
+  from each `h3`: path = the company code from the country in the heading (`hu`, `uk`, `mt`), so
+  no company name reaches an ID; its list items are the versions and effective dates.
+  The text block under the Hungary heading ("... not to enforce ...") is
+  `notice-unenforced-clauses` (child of `hu`), with cross-document references to the clauses it
+  cites (`gcc-hu#17.2.2`, `gcc-hu#17.2.5`, `gcc-hu#18.2.9`). Any other text block fails the build.
+- Rendering: inline elements (links, bold) stay in their sentence; block elements and `<br>`
+  start a new line; list items get "• " on their first line.
+- The version-mismatch check now reads the clause numbers from the notice's references instead
+  of a fixed list; a cited clause missing from the downloaded gcc-hu fails the build with
+  "VERSION MISMATCH".
+- Excluded by rule (`EXCLUDED_COMPANIES` in html_pages.py): the conditions page's block for the
+  Abu Dhabi company (code `ad`), from its heading to the next company heading. Out of scope: the
+  company ceased operations and the corpus has no gcc-ad document. Its lines are counted in the
+  report, not kept. Text after the exclusion is still checked by the strict layout rules.
+- Web pages have no effective date: their version is the download date, so `corpus freeze` does
+  not warn about an empty effective_date for doc_type web_page.

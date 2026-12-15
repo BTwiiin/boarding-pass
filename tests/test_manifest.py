@@ -107,8 +107,10 @@ def test_html_raw_file_is_accepted(tmp_path):
     raw.mkdir()
     (raw / "help-page.html").write_text("<html>invented</html>")
     manifest = tmp_path / "manifest.csv"
-    write_manifest(manifest, [make_row("help-page", filename="help-page.html", doc_type="web_page")])
-    assert freeze(manifest, raw).newly_frozen == ["help-page"]
+    write_manifest(manifest, [make_row("help-page", filename="help-page.html", doc_type="web_page", effective_date="")])
+    result = freeze(manifest, raw)
+    assert result.newly_frozen == ["help-page"]
+    assert result.warnings == []  # a web page has no effective date: its download date is its version
 
 
 def test_partial_freeze_only_hashes_selected_docs(corpus):

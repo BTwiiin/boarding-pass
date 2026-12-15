@@ -15,9 +15,10 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from boarding_pass.corpus import id_terms, manifest, report
+from boarding_pass.corpus import html_pages
 from boarding_pass.corpus.gcc import DEF_TERM_RE, TITLE_TERM_RE, parse_gcc, slugify
 from boarding_pass.corpus.law import STYLES, parse_law
-from boarding_pass.corpus.pdf_lines import Extraction, extract_pdf_lines, extract_word_lines
+from boarding_pass.corpus.pdf_lines import Extraction, Line, extract_pdf_lines, extract_word_lines
 from boarding_pass.corpus.tables import inside, read_table
 from boarding_pass.corpus.sections import (
     SectionDraft,
@@ -28,7 +29,7 @@ from boarding_pass.corpus.sections import (
     write_sections,
 )
 
-PARSERS = {"gcc", "law", "product_terms"}  # doc_types with a parser so far
+PARSERS = {"gcc", "law", "product_terms", "web_page"}  # doc_types with a parser so far
 
 # Layout of each legal text, stated explicitly (see docs/corpus_build_log.md):
 #   columns: 2 for Official Journal pages; style: how paragraph/point numbers are printed;
@@ -52,6 +53,13 @@ PRODUCT_TERMS_LAYOUT = {
         "bold_headings": True,
         "tables": [{"pages": [5, 6], "anchor": "6.1"}],
     },
+}
+
+# Saved web pages: which page layout each one has (see html_pages.py).
+WEB_PAGE_LAYOUT = {
+    "gcc-page": "conditions",
+    "help-adding-baggage": "help",
+    "help-checked-baggage": "help",
 }
 
 # Per-section corrections, for closing clauses whose layout looks like the last item's own text
@@ -219,6 +227,22 @@ def _parse(row: manifest.ManifestRow, raw_dir: Path) -> tuple[Extraction, list[S
             "extra_blocks": _moves_block(parsed.moves, corrections),
         }
         return extraction, drafts, extra
+
+    if row.doc_type == "web_page":
+        if row.doc_id not in WEB_PAGE_LAYOUT:
+            raise ValueError(f"{row.doc_id}: no layout in WEB_PAGE_LAYOUT; add one before building")
+        soup = html_pages.load(path)
+        layout = WEB_PAGE_LAYOUT[row.doc_id]
+        parsed = html_pages.parse_conditions_page(soup) if layout == "conditions" else html_pages.parse_help_page(soup)
+        lines = [Line(page=1, top=float(i), x0=0.0, size=0.0, bold=False, text=t) for i, t in enumerate(parsed.lines)]
+        kept = sum(len(t) for t in parsed.lines)
+        chrome = sum(len(k) * n for k, n in parsed.removed.items())
+        extraction = Extraction(lines, parsed.removed, 1, 0.0, 0, kept + chrome, chrome)
+        extra = {
+            "warnings": parsed.warnings,
+            "extra_rows": [("Layout", f"web page, {layout} (selectors in html_pages.py)")],
+        }
+        return extraction, parsed.drafts, extra
 
     raise ValueError(f"{row.doc_id}: no parser for doc_type {row.doc_type}")
 

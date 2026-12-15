@@ -2,9 +2,9 @@ doc_id,filename,company,doc_type,download_date,effective_date,sha256,notes
 gcc-hu,gcc-hu.pdf,hu,gcc,2026-12-15,2023-03-01,e3507badc96087e76db9fedf21033e60f28e8508c4d7534cacf6d7bc96d4017d,
 gcc-uk,gcc-uk.pdf,uk,gcc,2026-12-15,2023-05-15,6e6c93cc547d5c68545080750278dd95042668dfae9020a6b74ab56ec9d6f391,Checked for tracked-change markup: none found.
 gcc-mt,gcc-mt.pdf,mt,gcc,2026-12-15,2025-05-19,b2f034f125c6ae20a5159812ded2ef44884fcb8a48bb840599b856ebe723c95e,
-gcc-page,gcc-page.html,all,web_page,2026-12-15,,,"Saved web page (HTML; the browser's _files folder is ignored). Contains the notice that clauses 17.2.2, 17.2.5 and 18.2.9 of the HU conditions are not enforced against consumers; the notice names no version of those conditions."
-help-adding-baggage,help-adding-baggage.html,all,web_page,2026-12-15,,,Saved web page (HTML; the browser's _files folder is ignored).
-help-checked-baggage,help-checked-baggage.html,all,web_page,2026-12-15,,,Saved web page (HTML; the browser's _files folder is ignored).
+gcc-page,gcc-page.html,all,web_page,2026-12-15,,729a1c79cd9490538d236c59d4a1050ac8d5e2ff247b3ed11544df30bdb87175,"Saved web page (HTML; the browser's _files folder is ignored). Contains the notice that clauses 17.2.2, 17.2.5 and 18.2.9 of the HU conditions are not enforced against consumers; the notice names no version of those conditions."
+help-adding-baggage,help-adding-baggage.html,all,web_page,2026-12-15,,91dc78ed3d22b99fc67d6892ed293542a09eb049e806f27edf1697f3bd75818b,Saved web page (HTML; the browser's _files folder is ignored).
+help-checked-baggage,help-checked-baggage.html,all,web_page,2026-12-15,,9e30edf0acb0ccb08787608713b3319a9d37e20f7f1c5f558c530c338db979f2,Saved web page (HTML; the browser's _files folder is ignored).
 subscription-terms,subscription-terms.pdf,all,product_terms,2026-12-15,2026-06-15,12d3596101c56de9564d875d8286adfdad37b2a5b9ff9af50272f8d0cdf7f467,Terms of the airline's flight-subscription product.
 eu261,eu261.pdf,eu,law,2026-12-15,2005-02-17,0bc674dcda058dfb3bf43bd8374e4e4472b89b2c91fc17a5041e7c00610b20ef,"Regulation (EC) No 261/2004 as published (OJ L 46, 17.2.2004). An amending regulation (dated 16 September 2026) is adopted but not yet applicable; the corpus uses the currently applicable version."
 uk261,uk261.pdf,uk,law,2026-12-15,2023-12-14,c92ac3ad46f71b3baf25fd1d64eda900151aae319eb36d76d7447ace06a2f881,"Retained Regulation (EC) No 261/2004 as it applies in the UK (legislation.gov.uk, point-in-time view as at 14/12/2023; compensation in GBP)."

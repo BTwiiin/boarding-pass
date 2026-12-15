@@ -201,7 +201,7 @@ def freeze(manifest_path: Path, raw_dir: Path, only: set[str] | None = None) -> 
             result.already_frozen.append(row.doc_id)
         else:
             problems.append(_changed_message(row, actual))
-        if not row.effective_date:
+        if not row.effective_date and row.doc_type != "web_page":  # a web page's version is its download date
             result.warnings.append(f"{row.doc_id}: effective_date is empty")
     if problems:
         raise ManifestError(problems)

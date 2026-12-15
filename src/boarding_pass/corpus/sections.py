@@ -25,7 +25,7 @@ class SectionDraft:
     title: str
     text: str  # the section's own text (children excluded), verbatim apart from line joins
     pages: list[int]
-    refs: list[str] = field(default_factory=list)  # paths of other sections it cites
+    refs: list[str] = field(default_factory=list)  # paths it cites; a full ID ("gcc-hu#17.2.2") for another document
     citation: str = ""  # standard human-readable reference, e.g. "Art. 6(1)(c)(iii)", "17.2.2"
 
 
@@ -77,7 +77,7 @@ def assemble(doc_id: str, company: str, doc_type: str, drafts: list[SectionDraft
                 page_start=min(draft.pages) if draft.pages else None,
                 page_end=max(draft.pages) if draft.pages else None,
                 ord=ord_,
-                refs=[f"{doc_id}#{ref}" for ref in draft.refs],
+                refs=[ref if "#" in ref else f"{doc_id}#{ref}" for ref in draft.refs],
                 text_sha256=hashlib.sha256(draft.text.encode("utf-8")).hexdigest(),
             )
         )
