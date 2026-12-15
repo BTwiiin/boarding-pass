@@ -2,7 +2,7 @@
 
 import pytest
 
-from boarding_pass.corpus.markdown_docs import notice_sentences, parse_markdown
+from boarding_pass.corpus.markdown_docs import forbidden_phrases, notice_sentences, parse_markdown
 from boarding_pass.corpus.report import _forbidden_check
 from boarding_pass.corpus.sections import assemble
 
@@ -119,8 +119,10 @@ def test_build_passes_and_checks_every_notice(tmp_path):
     synthetic(tmp_path)
     result = run_build(tmp_path)
     assert result.failures == [] and result.built == ["tiny-fees", "tiny-policy"]
-    # 7 fiction terms + marker + 2 sentences of each notice
-    assert "for 12 phrases: none found" in result.report_path.read_text()
+    # marker + 2 sentences of each notice (every document); 7 fiction terms (synthetic documents)
+    assert "for 5 notice phrases, and the synthetic documents for 7 fiction terms: none found" in (
+        result.report_path.read_text()
+    )
 
 
 def test_partial_build_checks_the_other_files_notice(tmp_path):
@@ -152,3 +154,15 @@ def test_outputs_of_a_removed_document_are_dropped(tmp_path):
     )
     import duckdb
     assert duckdb.sql(f"select distinct doc_id from '{private / 'sections.parquet'}'").fetchall() == [("tiny-fees",)]
+
+
+def test_fiction_terms_are_not_checked_in_real_documents(tmp_path):
+    synthetic(tmp_path)
+    real = DOC.replace("tiny-fees", "real-law").replace("- Fees are paid online.", "- A journey made up of two flights.")
+    _, real_sections = assemble("real-law", "eu", "law", parse_markdown(write(tmp_path, real, name="real-law.md")).drafts)
+    leaky = DOC.replace("- Fees are paid online.", "- A journey made up of two flights.")
+    _, fee_sections = assemble("tiny-fees", "all", "fees", parse_markdown(write(tmp_path, leaky)).drafts)
+    failures = []
+    _forbidden_check({"real-law": real_sections, "tiny-fees": fee_sections},
+                     forbidden_phrases(tmp_path / "synthetic"), failures)
+    assert failures == ["notice or fiction text in a section: tiny-fees#how-to-read contains 'made up'"]

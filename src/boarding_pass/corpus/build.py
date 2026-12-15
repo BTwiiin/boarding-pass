@@ -12,11 +12,11 @@ from __future__ import annotations
 
 import json
 from collections import Counter
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 from boarding_pass.corpus import id_terms, manifest, report
-from boarding_pass.corpus import html_pages, markdown_docs
+from boarding_pass.corpus import guidance, html_pages, markdown_docs
 from boarding_pass.corpus.gcc import DEF_TERM_RE, TITLE_TERM_RE, parse_gcc, slugify
 from boarding_pass.corpus.law import STYLES, parse_law
 from boarding_pass.corpus.pdf_lines import Extraction, Line, extract_pdf_lines, extract_word_lines
@@ -30,7 +30,7 @@ from boarding_pass.corpus.sections import (
     write_sections,
 )
 
-PARSERS = {"gcc", "law", "product_terms", "web_page", "fees", "policy"}  # doc_types with a parser so far
+PARSERS = {"gcc", "law", "product_terms", "web_page", "fees", "policy", "guidance"}  # doc_types with a parser so far
 SYNTHETIC_DIR = Path("data/public/synthetic")
 MARKDOWN_TYPES = {"fees", "policy"}  # doc_types written as Markdown (synthetic documents)
 
@@ -42,6 +42,11 @@ LAW_LAYOUT = {
     "montreal": {"columns": 2, "style": "eurlex", "band": 0.08},
     "reg2027": {"columns": 1, "style": "eurlex", "band": 0.08},
     "uk261": {"columns": 1, "style": "uk", "band": 0.11},
+}
+
+# Interpretative guidelines (Official Journal C series, one column; see guidance.py).
+GUIDANCE_LAYOUT = {
+    "eu261-guidelines": {"columns": 1, "band": 0.08},
 }
 
 
@@ -238,6 +243,28 @@ def _parse(row: manifest.ManifestRow, raw_dir: Path) -> tuple[Extraction, list[S
                 + "; ".join(f"{p} {t or '(no title)'}" for p, t in parsed.article_titles.items()),
                 "",
             ] + _moves_block(parsed.moves, corrections),
+        }
+        return extraction, parsed.drafts, extra
+
+    if row.doc_type == "guidance":
+        if row.doc_id not in GUIDANCE_LAYOUT:
+            raise ValueError(f"{row.doc_id}: no layout in GUIDANCE_LAYOUT; add one before building")
+        layout = GUIDANCE_LAYOUT[row.doc_id]
+        extraction = extract_word_lines(path, columns=layout["columns"], band=layout["band"])
+        parsed = guidance.parse_guidance(extraction.lines, extraction.body_size)
+        removed = extraction.removed.copy()
+        removed["table of contents (pages 1-3, dropped)"] = parsed.toc_lines
+        extraction = replace(extraction, removed=removed, chars_removed=extraction.chars_removed + parsed.toc_chars)
+        n_fn = sum(d.path.startswith("fn") for d in parsed.drafts)
+        extra = {
+            "warnings": parsed.warnings,
+            "source_chars": parsed.source_chars,
+            "extra_rows": [
+                ("Layout", f"{layout['columns']} column(s), numbered headings (guidance.py)"),
+                ("Headings (sections)", str(sum(not d.path.startswith("fn") and d.path != "front" for d in parsed.drafts))),
+                ("Footnotes (own sections)", str(n_fn)),
+                ("Footnote markers matched in the text", f"{parsed.footnote_markers} of {n_fn}"),
+            ],
         }
         return extraction, parsed.drafts, extra
 

@@ -9,8 +9,8 @@ File layout:
 
 Inside the project these documents are the airline's own fee sheet and support policy, so the
 notice is required (a file without one is refused) but excluded from section text. The build
-fails if any notice sentence, or any word in FICTION_TERMS, shows up in any section of any
-document (`forbidden_phrases` gives the report what to look for).
+fails if any notice sentence shows up in any section of any document, or a word in FICTION_TERMS
+in a section of a synthetic document (`forbidden_phrases` gives the report what to look for).
 
 Rendering: Markdown emphasis (`**`) is dropped, `code` spans are kept. A row renders as
 "<id>: <first cell>" followed by "<column>: <cell>" for each other non-empty cell.
@@ -26,7 +26,7 @@ from boarding_pass.corpus.gcc import slugify
 from boarding_pass.corpus.sections import SectionDraft
 
 NOTICE_MARKER = "INVENTED FOR THIS PROJECT"
-# Words that would tell the agent a document is invented; none may appear in any section.
+# Words that would tell the agent a document is invented; checked in the synthetic documents.
 FICTION_TERMS = ("synthetic", "invented", "made up", "fictional", "this corpus", "this project", "stands in")
 FRONT_MATTER_KEYS = ("doc_id", "company", "doc_type", "effective_date", "status")
 _EMPHASIS = re.compile(r"\*\*(.+?)\*\*")
@@ -54,13 +54,16 @@ def notice_sentences(notice: str) -> list[str]:
     return [NOTICE_MARKER] + sentences
 
 
-def forbidden_phrases(synthetic_dir: Path) -> list[str]:
-    """Everything no section may contain: the fiction terms and every sentence of every synthetic
-    file's notice. Read from all files on every build, so a partial build checks them too."""
-    phrases = list(FICTION_TERMS)
-    for path in sorted(synthetic_dir.glob("*.md")):
+def forbidden_phrases(synthetic_dir: Path) -> list[str | tuple[str, frozenset[str]]]:
+    """What no section may contain: every sentence of every synthetic file's notice (in any
+    document), and the FICTION_TERMS (in the synthetic documents only: real documents are verbatim
+    and may use those words). Read from all files on every build, so a partial build checks them too."""
+    paths = sorted(synthetic_dir.glob("*.md"))
+    phrases: list[str | tuple[str, frozenset[str]]] = []
+    for path in paths:
         phrases += [s for s in notice_sentences(parse_markdown(path).notice) if s not in phrases]
-    return phrases
+    synthetic_ids = frozenset(p.stem for p in paths)
+    return phrases + [(t, synthetic_ids) for t in FICTION_TERMS]
 
 
 def read_front_matter(path: Path) -> tuple[dict[str, str], list[str]]:

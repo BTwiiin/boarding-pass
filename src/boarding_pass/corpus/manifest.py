@@ -26,7 +26,7 @@ COLUMNS = (
     "notes",
 )
 COMPANIES = frozenset({"hu", "uk", "mt", "all", "eu"})
-DOC_TYPES = frozenset({"gcc", "web_page", "fees", "product_terms", "law"})
+DOC_TYPES = frozenset({"gcc", "web_page", "fees", "product_terms", "law", "guidance"})
 EXTENSIONS = frozenset({"pdf", "html"})  # every raw file is named {doc_id}.{ext}
 
 DOC_ID_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")  # becomes the prefix of every section ID

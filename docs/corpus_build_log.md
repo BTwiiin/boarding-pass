@@ -215,3 +215,31 @@ verbatim). Selectors:
 - Stale outputs: the build deletes sections/text/blocks files of any doc_id that is in neither the
   manifest nor the synthetic folder (e.g. after a rename), and lists them in the report, so they
   never reach sections.parquet.
+- The fiction-term check is limited to the synthetic documents (notice sentences are still
+  checked in every document): real documents are verbatim and may use those words
+  (eu261-guidelines 2.1.3: "a connecting flight made up of a number of flights").
+
+## 2026-12-15: interpretative guidelines (frozen: eu261-guidelines)
+
+- Why: the text of EU261 gives compensation only for cancellation and denied boarding; the right
+  to compensation for arrival 3+ hours late comes from Court rulings (Sturgeon). UK261 states it
+  (Art. 6(3)); no EU document in the corpus did, so an EU261 delay rule had nothing to cite.
+- Source: Commission Notice C/2024/5687 (OJ C, 25.9.2024), EUR-Lex PDF. It updates the 2016
+  guidelines with rulings up to 2024 and also covers Regulation 2027/97 and the Montreal
+  Convention. Not binding. New doc_type `guidance`, company `eu`, effective_date 2024-09-25.
+- Parser (`guidance.py`, one column, `extract_word_lines`, band 0.08): masthead and title ->
+  `front`; "TABLE OF CONTENTS" up to the first bold "1." heading is dropped and counted in the
+  report (98 lines). Headings: "2." / "2.1." bold, "2.1.2." italic (recognised by its number at
+  the margin; italics are not read), "A." ... "G." bold parts of a level-2 heading (only 4.4).
+  A number opens a heading only if it is the valid next number. Wrapped headings: following
+  lines close below that are bold (bold headings) or indented past the margin (level 3).
+  Paragraphs: a gap of more than 14 pt, a list label ("—", "(a)", "a)", "(1)") or a page break
+  after ".", ":" or ";" starts a new line; wrapped lines are joined (hyphen rule as for laws).
+- Section-ID scheme for `guidance`: `front`, `1`, `2.1`, `2.1.2`, `4.4.b` (part B of 4.4;
+  4.4.1-4.4.3 are its children), `fn76`. Citations: "Section 2.1.2", "Section 4.4 B",
+  "Footnote 76", "Title".
+- Footnotes are their own sections (as for laws). Their markers are printed like any "(n)"
+  ("Article 5(3)"), so "(n)" counts as a marker only if n is the next footnote number in reading
+  order; all 188 markers matched. References: footnote markers and "Section 5.3" / "Section E"
+  inside the document. References to EU261 articles are not linked to eu261 sections.
+- Result: 88 headings (same as the table of contents) + 188 footnotes; coverage 100%.

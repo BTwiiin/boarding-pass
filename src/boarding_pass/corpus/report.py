@@ -221,20 +221,27 @@ def _notice_check(by_doc: dict[str, list[Section]], failures: list[str]) -> list
     return out + [""]
 
 
-def _forbidden_check(all_sections: dict[str, list[Section]], forbidden: list[str], failures: list[str]) -> list[str]:
-    """The synthetic documents' notice is for the repository only: none of its sentences, and no
-    word that says a document is invented, may reach a section the agent can retrieve."""
+def _forbidden_check(
+    all_sections: dict[str, list[Section]], forbidden: list[str | tuple[str, frozenset[str]]], failures: list[str]
+) -> list[str]:
+    """The synthetic documents' notice is for the repository only: none of its sentences may reach
+    a section the agent can retrieve. An entry is a phrase (checked in every document) or
+    (phrase, doc_ids): a word that says a document is invented, checked only in the documents we
+    wrote, since real documents are verbatim and may use it ("a journey made up of ...")."""
+    entries = [(f, None) if isinstance(f, str) else f for f in forbidden]
     hits = [
         (s.section_id, f)
-        for secs in all_sections.values() for s in secs for f in forbidden
-        if f.lower() in " ".join(s.text.split()).lower()
+        for secs in all_sections.values() for s in secs for f, scope in entries
+        if (scope is None or s.doc_id in scope) and f.lower() in " ".join(s.text.split()).lower()
     ]
     for sid, f in hits:
         failures.append(f"notice or fiction text in a section: {sid} contains {f[:50]!r}")
+    n_all = sum(scope is None for _, scope in entries)
     return [
         "## Notice and fiction text kept out of sections",
         "",
-        f"Checked {sum(len(v) for v in all_sections.values())} sections for {len(forbidden)} phrases: "
+        f"Checked {sum(len(v) for v in all_sections.values())} sections for {n_all} notice phrases, and the "
+        f"synthetic documents for {len(entries) - n_all} fiction terms: "
         + ("**FOUND**, see failures" if hits else "none found"),
         "",
     ]
@@ -242,7 +249,7 @@ def _forbidden_check(all_sections: dict[str, list[Section]], forbidden: list[str
 
 def render(
     built: list[DocResult], all_sections: dict[str, list[Section]], skipped: list[str],
-    forbidden: list[str] | None = None, stale: list[str] | None = None,
+    forbidden: list[str | tuple[str, frozenset[str]]] | None = None, stale: list[str] | None = None,
 ) -> Report:
     failures: list[str] = []
     body: list[str] = []
