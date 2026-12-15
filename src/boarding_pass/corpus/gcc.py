@@ -18,6 +18,7 @@ Special namespaces (see docs/corpus_build_log.md):
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 
 from boarding_pass.corpus.pdf_lines import Line
@@ -33,6 +34,11 @@ MAX_TITLE_WORDS = 10
 # A clause reference inside text: at least one dot, not part of a longer number or a date.
 REF_RE = re.compile(r"(?<![\d.,])(\d{1,2}(?:\.\d{1,3}){1,5})(?![\d,]|\.\d)")
 HEADING_MARGIN = 1.0  # points above body size that make a line a heading
+# A list item has ended: closing punctuation, possibly followed by "or"/"and" ("...; or").
+ITEM_END_RE = re.compile(r"(?:[.;:,\u2014]|[;,]\s+(?:or|and))$")
+POSITION_TOLERANCE = 2.0  # pt; two left edges this close are the same text position
+SUB_ITEM_OFFSET = 10.0  # pt; a clause number printed this far right of the clause margin is a sub-item
+CONNECTOR_RE = re.compile(r"^(?:or|and|and/or)$", re.I)  # "OR" between two items stays with the item
 
 
 def is_valid_next(prev: tuple[int, ...] | None, cand: tuple[int, ...]) -> bool:
@@ -58,7 +64,9 @@ def join_lines(parts: list[str]) -> str:
     out = ""
     for part in parts:
         if not out:
-            out = part
+            out = part.lstrip("\n")
+        elif part.startswith("\n"):  # a closing clause: printed on its own line after a list
+            out += part
         elif out.endswith("­"):  # soft hyphen at a line break: the word continues
             out = out[:-1] + part
         elif part.startswith("•"):
@@ -111,22 +119,59 @@ def _parent_path(path: str, known: set[str]) -> str | None:
     return "annex" if namespace else None
 
 
+def gcc_citation(path: str, title: str = "") -> str:
+    """Standard reference: a clause by its number ("17.2.2"), annex clauses "Annex 4.1",
+    definitions "Definition: <TERM>"."""
+    if path == "front":
+        return "Front matter"
+    if path == "annex":
+        return "Annex"
+    if path.startswith("annex."):
+        return f"Annex {path[len('annex.'):]}"
+    if path.startswith("def/"):
+        return f"Definition: {title}"
+    return path
+
+
 @dataclass
 class GccParse:
     drafts: list[SectionDraft]
     warnings: list[str]  # numbering problems, for the report
     shape_titles: list[str]  # paths whose title was inferred from line shape
+    moves: list[str] = field(default_factory=list)  # closing clauses moved to the parent clause
+
+
+def ends_item(parts: list[str]) -> bool:
+    return bool(parts) and bool(ITEM_END_RE.search(" ".join(parts[-2:]).rstrip()))
+
+
+def text_column(lines: list[Line]) -> tuple[float, float | None]:
+    """(clause margin, text column): where numbered clauses start, and where unnumbered text lines
+    most often start (clause text wraps there; sub-items wrap further right). No text column
+    (None) when no unnumbered line starts right of the margin."""
+    numbered = Counter(round(l.x0) for l in lines if NUM_RE.match(l.text))
+    if not numbered:
+        return 0.0, None
+    margin = numbered.most_common(1)[0][0]
+    text = Counter(round(l.x0) for l in lines if not NUM_RE.match(l.text) and round(l.x0) > margin)
+    return float(margin), float(text.most_common(1)[0][0]) if text else None
 
 
 def parse_gcc(lines: list[Line], body_size: float) -> GccParse:
     warnings: list[str] = []
+    moves: list[str] = []
+    margin, text_x = text_column(lines)
+    by_path: dict[str, _Open] = {}
+    redirect: _Open | None = None  # the parent clause receiving a closing clause after its list
+    label_x0 = 0.0  # where the current clause's number is printed
+    wrap_x0: float | None = None  # where the current clause's text wraps (its first unnumbered line)
     opened: list[_Open] = [_Open(kind="front", path="front")]
     prev: tuple[int, ...] | None = None
     namespace = ""  # "" for the main clauses, "annex." after the annex heading
     top_clause: _Open | None = None  # the level-1 main clause we are in (to spot the definitions clause)
 
     for i, line in enumerate(lines):
-        current = opened[-1]
+        current = redirect or opened[-1]
         next_text = lines[i + 1].text if i + 1 < len(lines) else ""
         heading = line.size > body_size + HEADING_MARGIN
 
@@ -164,6 +209,8 @@ def parse_gcc(lines: list[Line], body_size: float) -> GccParse:
                     section.body_parts.append(rest)
                 section.pages.add(line.page)
                 opened.append(section)
+                by_path[section.path] = section
+                redirect, label_x0, wrap_x0 = None, line.x0, None
                 if len(cand) == 1 and namespace == "":
                     top_clause = section
                 continue
@@ -195,6 +242,32 @@ def parse_gcc(lines: list[Line], body_size: float) -> GccParse:
             opened.append(definition)
             continue
 
+        # A closing clause after a list of sub-items belongs to the parent clause: sub-items are
+        # printed with their number off the clause margin and wrap further right than the text
+        # column, so an unnumbered line back on the text column after an item ended is not theirs.
+        on_text_column = text_x is not None and abs(line.x0 - text_x) <= POSITION_TOLERANCE
+        hanging = wrap_x0 is None or abs(wrap_x0 - line.x0) > POSITION_TOLERANCE  # item doesn't wrap here
+        if (
+            redirect is None
+            and on_text_column
+            and hanging
+            and current.kind == "clause"
+            and "." in current.label
+            and label_x0 > margin + SUB_ITEM_OFFSET
+            and not line.text.startswith("•")
+            and not CONNECTOR_RE.match(line.text.strip())
+            and ends_item(current.body_parts or current.title_parts)
+        ):
+            parent = by_path.get(_parent_path(current.path, set(by_path)) or "")
+            if parent is not None:
+                moves.append(f"p{line.page}: {current.path} -> {parent.path}: {line.text[:60]}")
+                redirect = current = parent
+                current.body_parts.append("\n" + line.text)
+                current.pages.add(line.page)
+                continue
+
+        if current is opened[-1] and current.kind == "clause" and wrap_x0 is None:
+            wrap_x0 = line.x0
         current.body_parts.append(line.text)
         current.pages.add(line.page)
 
@@ -228,7 +301,8 @@ def parse_gcc(lines: list[Line], body_size: float) -> GccParse:
                 text=text,
                 pages=sorted(o.pages),
                 refs=refs,
+                citation=gcc_citation(o.path, title),
             )
         )
     shape_titles = [o.path for o in opened if o.title_from_shape]
-    return GccParse(drafts, warnings, shape_titles)
+    return GccParse(drafts, warnings, shape_titles, moves)

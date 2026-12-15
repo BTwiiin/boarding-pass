@@ -19,6 +19,20 @@ SHORT_CHARS, LONG_CHARS = 40, 4000
 MIN_COVERAGE = 0.98
 SAMPLE_SIZE, SAMPLE_SEED = 10, 0
 
+# Sections that must exist; a missing one fails the build (it would mean a parser or version problem).
+REQUIRED = {
+    "eu261": ["art5.1.c", "art7.1.a", "art7.1.c", "art8.1.a", "art9", "art13"],
+    "uk261": ["art5.1.c", "art7.1.a", "art7.1.c", "art8.1.a", "art9"],
+    "reg2027": ["art3a", "art6", "annex"],
+    "montreal": ["art17", "art19", "art21", "art22", "art29", "art57"],
+}
+# Article numbers 1..N must all be present (letters such as 3a are extra), except those known
+# to be absent from the text (Article 4 of 2027/97 was deleted by Regulation 889/2002).
+EXPECTED_ARTICLES = {"eu261": 19, "uk261": 19, "reg2027": 8, "montreal": 57}
+ABSENT_ARTICLES = {"reg2027": {4}}
+# Documents compared section by section (same path), with company names masked.
+COMPARE_GROUPS = [("gcc-hu", "gcc-mt", "gcc-uk"), ("eu261", "uk261")]
+
 # The gcc-page notice says these Hungary clauses are not enforced against consumers.
 # Until the HTML parser reads them from gcc-page itself, they are listed here.
 NOTICE_DOC, NOTICE_CLAUSES = "gcc-hu", ("17.2.2", "17.2.5", "18.2.9")
@@ -35,7 +49,9 @@ class DocResult:
     extraction: Extraction
     sections: list[Section]
     warnings: list[str]
-    shape_titles: list[str] = field(default_factory=list)  # titles inferred from a short line
+    source_chars: int | None = None  # non-space chars the parser read; None = the extraction's lines
+    extra_rows: list[tuple[str, str]] = field(default_factory=list)  # doc-type specific checks
+    extra_blocks: list[str] = field(default_factory=list)  # doc-type specific Markdown
 
 
 @dataclass
@@ -55,7 +71,7 @@ def _excerpt(text: str, n: int = 90) -> str:
 
 def _doc_section(doc: DocResult, failures: list[str]) -> list[str]:
     ex, secs = doc.extraction, doc.sections
-    kept_chars = sum(_nonspace(line.text) for line in ex.lines)
+    kept_chars = doc.source_chars if doc.source_chars is not None else sum(_nonspace(l.text) for l in ex.lines)
     section_chars = sum(_nonspace(s.text) for s in secs)
     coverage = section_chars / kept_chars if kept_chars else 0.0
     removed_share = ex.chars_removed / ex.chars_total if ex.chars_total else 0.0
@@ -63,13 +79,21 @@ def _doc_section(doc: DocResult, failures: list[str]) -> list[str]:
     ids = Counter(s.section_id for s in secs)
     duplicates = [sid for sid, n in ids.items() if n > 1]
     numbered = [s for s in secs if s.path not in ("front", "annex")]
-    definitions = [s for s in secs if s.path.startswith("def/")]
-    empty = [s.path for s in numbered if not s.title and s.text.strip() == f"{s.label}."]
+    has_children = {s.parent_id for s in secs if s.parent_id}
+    empty = [
+        s.path for s in numbered
+        if s.section_id not in has_children
+        and not _nonspace(s.text.replace(s.title, "").replace(s.label, "", 1).strip(" .\n"))
+    ]
     short = [s.path for s in numbered if s.path not in empty and _nonspace(s.text) < SHORT_CHARS and not s.title]
     long_ = [(s.path, len(s.text)) for s in secs if len(s.text) > LONG_CHARS]
 
+    citations = Counter(s.citation for s in secs)
+    duplicate_citations = [c for c, n in citations.items() if n > 1 or not c]
     if duplicates:
         failures.append(f"{doc.doc_id}: duplicate section IDs {duplicates}")
+    if duplicate_citations:
+        failures.append(f"{doc.doc_id}: citations empty or not unique {duplicate_citations}")
     if coverage < MIN_COVERAGE:
         failures.append(f"{doc.doc_id}: coverage {coverage:.1%} below {MIN_COVERAGE:.0%}")
 
@@ -85,8 +109,8 @@ def _doc_section(doc: DocResult, failures: list[str]) -> list[str]:
         f"| Coverage (kept text that ended up in a section) | {coverage:.1%} |",
         f"| Removed as page furniture | {removed_share:.1%} of characters |",
         f"| Duplicate IDs | {duplicates or 'none'} |",
-        f"| Defined terms (own sections) | {len(definitions)} |",
-        f"| Titles inferred from a short body-size line | {len(doc.shape_titles)} |",
+        f"| Duplicate or empty citations | {duplicate_citations or 'none'} |",
+        *[f"| {label} | {value} |" for label, value in doc.extra_rows],
         f"| Numbering notes | {len(doc.warnings)} |",
         f"| Empty sections | {empty or 'none'} |",
         f"| Very short sections (< {SHORT_CHARS} chars, no title) | {short or 'none'} |",
@@ -99,11 +123,19 @@ def _doc_section(doc: DocResult, failures: list[str]) -> list[str]:
     if doc.warnings:
         out += ["**Numbering notes** (check each against the PDF):", ""]
         out += [f"- {w}" for w in doc.warnings] + [""]
-    if doc.shape_titles:
-        by_path = {s.path: s for s in secs}
-        out += ["**Titles inferred from line shape** (body-size line, short, title-like): "
-                + "; ".join(f"{p} {by_path[p].title}" for p in doc.shape_titles), ""]
-    top = [s for s in secs if s.level == 1 or s.path == "annex"]
+    out += doc.extra_blocks
+    paths = {s.path for s in secs}
+    missing = [p for p in REQUIRED.get(doc.doc_id, []) if p not in paths]
+    if missing:
+        failures.append(f"{doc.doc_id}: required sections missing: {missing}")
+    if doc.doc_id in EXPECTED_ARTICLES:
+        found = {int(m.group(1)) for p in paths if (m := re.fullmatch(r"art(\d+)[a-z]?", p))}
+        expected = set(range(1, EXPECTED_ARTICLES[doc.doc_id] + 1)) - ABSENT_ARTICLES.get(doc.doc_id, set())
+        gaps = sorted(expected - found)
+        extra = sorted(n for n in found if n > EXPECTED_ARTICLES[doc.doc_id])
+        if gaps or extra:
+            failures.append(f"{doc.doc_id}: articles missing {gaps}, unexpected {extra}")
+    top = [s for s in secs if s.level == 1 and not s.path.startswith(("rec", "fn"))]
     out += ["**Top-level structure:** " + "; ".join(f"{s.path} {s.title}".strip() for s in top), ""]
     rng = random.Random(SAMPLE_SEED)
     sample = sorted(rng.sample(numbered, min(SAMPLE_SIZE, len(numbered))), key=lambda s: s.ord)
@@ -116,8 +148,8 @@ def _normalise_for_compare(text: str) -> list[str]:
     return _COMPANY_NAMES.sub("<COMPANY>", text).split()
 
 
-def _cross_gcc(by_doc: dict[str, list[Section]]) -> list[str]:
-    gccs = sorted(d for d, secs in by_doc.items() if secs and secs[0].doc_type == "gcc")
+def _cross_group(by_doc: dict[str, list[Section]], group: tuple[str, ...]) -> list[str]:
+    gccs = [d for d in group if d in by_doc]
     if len(gccs) < 2:
         return []
     paths = {d: {s.path: s for s in by_doc[d]} for d in gccs}
@@ -140,10 +172,10 @@ def _cross_gcc(by_doc: dict[str, list[Section]]) -> list[str]:
             buckets["different (< 0.9)"] += 1
             differing.append(f"{p} ({ratio:.2f})")
     out = [
-        f"## Cross-document: near-duplicate sections across {', '.join(gccs)}",
+        f"## Cross-document: same-path sections across {', '.join(gccs)}",
         "",
-        "Same section path in every GCC, own text compared word by word, company names masked. "
-        "The lowest similarity against the first document is used.",
+        "Same section path in every document of the group, own text compared word by word, "
+        "operating-company names masked. The lowest similarity against the first document is used.",
         "",
         f"- Paths in all {len(gccs)} documents: {len(common)} → {dict(buckets)}",
         f"- Paths missing from at least one document: {len(partial)}",
@@ -183,7 +215,8 @@ def render(built: list[DocResult], all_sections: dict[str, list[Section]], skipp
     for doc in built:
         body += _doc_section(doc, failures)
     body += _notice_check(all_sections, failures)
-    body += _cross_gcc(all_sections)
+    for group in COMPARE_GROUPS:
+        body += _cross_group(all_sections, group)
     head = [
         "# Corpus build report",
         "",

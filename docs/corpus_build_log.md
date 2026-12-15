@@ -60,3 +60,75 @@ change needs a migration of every file that references them.
   together (missing spaces), like eu261; the law parser has to handle this.
 - The cross-GCC comparison masks operating-company names with a generic pattern
   (capitalised words + HU/UK/MT country + legal form); results unchanged.
+
+## 2026-12-15: law parser, section-ID scheme v2 for `law` (frozen: eu261, uk261, reg2027, montreal)
+
+Extraction (`extract_word_lines`):
+- Lines are built from pdfplumber words with a 1 pt word-gap tolerance. These PDFs set words only
+  ~2.9 pt apart, which pdfplumber's default (3 pt) merges into glued words.
+- Two-column Official Journal pages (eu261, montreal): split at the page centre; a row with a word
+  crossing a 16 pt gutter band is full width. Reading order: full-width rows in place, between them
+  the left column, then the right column.
+- Column margins: per document and per side, the most common left edge of body-size lines.
+- Layout per document is stated in `LAW_LAYOUT` (build.py): columns, numbering style
+  (`eurlex` "1." / "(a)", or `uk` "1" / indented "a"), and the header band searched for page
+  furniture (8%; 11% for uk261, whose running header is five lines tall).
+- Running headers are matched on digit-masked, sorted tokens (OJ headers swap sides on odd/even pages).
+
+Cleaning (counted in the build report):
+- EUR-Lex consolidation markers (lines with only `▼B`/`▼M1`, inline `►M1 … ◄`) are removed.
+- legislation.gov.uk amendment markers (`F15` etc.) are removed by font (small bold superscript),
+  together with the square brackets they open. Their annotation blocks are kept as sections.
+- Footnotes (small print starting "(n)") and annotation blocks (small print starting "Textual
+  Amendments", "Modifications etc.", …) become their own sections; a note ends at a page break
+  unless the next line is an annotation item.
+- Line-end hyphens: removed before a lower-case word, unless the document prints the same
+  hyphenated compound whole on one line elsewhere (per document). Known leftover, kept verbatim:
+  eu261 "closeby" (printed "close-" + "by" across a line; the whole form "close-by" appears only
+  in another document).
+
+Section paths (prefix `{doc_id}#`):
+- `front`, `rec<n>` (recitals), `formula` (enacting formula), `ch<n>` (chapters, arabic number),
+  `art<n>` (articles, incl. `art3a`), `art<n>.<p>` (paragraphs, incl. inserted `art3.1A`),
+  points nested to any depth `art5.1.c.i`, `art2.o.a.i`; `signature`; `annex`, `annex/<slug>`
+  (unnumbered annex headings); `fn<n>` (footnotes; `fn<n>-2` when numbering restarts);
+  `<anchor>-notes` (annotation blocks, child of the article they follow).
+- Points: a label continues the innermost open list that expects it (letters win, so "(i)" after
+  "(h)" is a letter); otherwise "a"/"i" opens a nested list. In the `uk` style a nested letter list
+  must be indented ≥ 25 pt beyond its parent's label (wrapped lines may start with the word "a").
+- Closing clauses: text printed after a (nested) list that applies to the whole list belongs to
+  the list's parent. Rule: after an item has ended (`.;:,—`, or `; or` / `, and`), a line that
+  starts at the text position of an outer list level goes to that level's item; a line back on
+  the column margin goes to the paragraph. A line holding only "or"/"and" stays with the item.
+  The parent's text gets the clause on its own line, so in `text/{doc_id}.txt` it now comes
+  before the parent's sub-sections (section texts are joined in order).
+- Articles: a heading alone on its line; a forward jump of up to 2 is accepted and reported
+  (reg2027 has no Article 4: deleted by Regulation 889/2002). The report fails the build if an
+  expected article or a listed required section is missing.
+
+## 2026-12-15: closing clauses, labels and citations, montreal effective date
+
+- Same closing-clause rule for the GCCs: a sub-item has its number printed > 10 pt right of the
+  clause margin and wraps right of the text column; an unnumbered line back on the text column
+  after the item ended goes to the parent clause. Every move is listed in the build report.
+  Found in all three GCCs: 1.2.2, 9.9.2.2, 13.1.25.4, 15.1.6.10, the dangerous-goods and
+  special-items lists (gcc-uk numbers them 15.3.1.14 and 15.4.1.4) and 18.1.1.2; in gcc-uk
+  also 12.2.5. Laws: eu261 6(1), 7(1), 7(2); uk261 3(1)(b), 7(1).
+- Per-section corrections (`CLOSING_CLAUSE_CORRECTIONS` in build.py) where the layout cannot
+  show the clause: uk261 7(2)(c) (clause on the same line as point c) and gcc-hu / gcc-mt 12.2.5
+  (items printed on the clause margin, so the clause looks like a wrapped line). The build fails
+  if a correction's phrase is not found exactly once.
+- Layout differences kept as printed: eu261 prints "passengers shall be offered ..." in 6(1) on
+  the margin, so its sub-points are 6(1)(i)-(iii); uk261 prints it inside point c, so they are
+  6(1)(c)(i)-(iii).
+- uk261 omitted paragraphs printed as "2 . . ." are sections (art1.2, art1.3, art16.3).
+- New column `citation`, derived from the path: laws "Art. 6(1)(c)(iii)", "Art. 3(1A)",
+  "Recital 7", "Chapter III", "Footnote 1 (2)", "Art. 7, annotations", "Annex, <title>"; GCC
+  clauses by number ("17.2.2"), "Annex 4", "Definition: <TERM>". The report fails on an empty or
+  duplicate citation within a document. `label` is now filled for every law section: the
+  designation as printed ("Article 7", "1", "1A", "(c)" in EUR-Lex texts, "c" in uk261, "(7)"),
+  or a name for unnumbered units ("Title and preamble", "Enacting formula", "Annotations").
+- montreal effective_date 2004-06-28: entry into force for the EU, as stated in EUR-Lex (Court
+  of Justice judgments; the Convention's general entry into force was 2003-11-04).
+- Coverage below 100% for the EUR-Lex texts is the line-break hyphens removed when words are
+  rejoined (eu261: 43 characters, all "-").

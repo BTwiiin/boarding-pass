@@ -21,11 +21,12 @@ class SectionDraft:
     path: str  # e.g. "17.2.2", "annex.4", "front"
     parent_path: str | None
     level: int
-    label: str  # the number as printed, e.g. "17.2.2" ("" if none)
+    label: str  # the unit's designation as printed, e.g. "17.2.2", "(c)", "Article 7"
     title: str
     text: str  # the section's own text (children excluded), verbatim apart from line joins
     pages: list[int]
     refs: list[str] = field(default_factory=list)  # paths of other sections it cites
+    citation: str = ""  # standard human-readable reference, e.g. "Art. 6(1)(c)(iii)", "17.2.2"
 
 
 @dataclass
@@ -38,6 +39,7 @@ class Section:
     parent_id: str | None
     level: int
     label: str
+    citation: str
     title: str
     text: str
     char_start: int
@@ -67,6 +69,7 @@ def assemble(doc_id: str, company: str, doc_type: str, drafts: list[SectionDraft
                 parent_id=f"{doc_id}#{draft.parent_path}" if draft.parent_path else None,
                 level=draft.level,
                 label=draft.label,
+                citation=draft.citation,
                 title=draft.title,
                 text=draft.text,
                 char_start=start,
@@ -85,7 +88,7 @@ def assemble(doc_id: str, company: str, doc_type: str, drafts: list[SectionDraft
 _DDL = """
 CREATE TABLE sections (
     section_id VARCHAR, doc_id VARCHAR, company VARCHAR, doc_type VARCHAR, path VARCHAR,
-    parent_id VARCHAR, level INTEGER, label VARCHAR, title VARCHAR, text VARCHAR,
+    parent_id VARCHAR, level INTEGER, label VARCHAR, citation VARCHAR, title VARCHAR, text VARCHAR,
     char_start INTEGER, char_end INTEGER, page_start INTEGER, page_end INTEGER, ord INTEGER,
     refs VARCHAR[], text_sha256 VARCHAR
 )
@@ -115,3 +118,21 @@ def read_sections(paths: list[Path]) -> list[Section]:
 def combine(per_doc: list[Path], out: Path) -> None:
     """Union of the per-document files, in a fixed order, so the combined file is reproducible."""
     write_sections(read_sections(sorted(per_doc)), out)
+
+
+def move_closing_clause(drafts: list[SectionDraft], path: str, phrase: str) -> str:
+    """Per-section correction: move the text of `path` from `phrase` on to its parent section, as
+    a closing clause on its own line. For a closing clause printed on the same line as the last
+    list item, which no layout rule can separate. Raises unless `phrase` occurs exactly once."""
+    by_path = {d.path: d for d in drafts}
+    item = by_path.get(path)
+    if item is None or item.parent_path not in by_path:
+        raise ValueError(f"correction: section '{path}' or its parent not found")
+    if item.text.count(phrase) != 1:
+        raise ValueError(f"correction: '{phrase}' occurs {item.text.count(phrase)} times in '{path}', expected 1")
+    parent = by_path[item.parent_path]
+    head, tail = item.text.split(phrase)
+    item.text = head.rstrip()
+    parent.text += "\n" + phrase + tail
+    parent.pages = sorted(set(parent.pages) | set(item.pages[-1:]))
+    return f"{path} -> {parent.path}: {phrase[:60]}"

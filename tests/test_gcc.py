@@ -144,3 +144,55 @@ def test_assemble_offsets_point_into_document_text():
         assert doc_text[s.char_start:s.char_end] == s.text
     assert [s.section_id for s in sections][:3] == ["inv#front", "inv#1", "inv#1.1"]
     assert sections[2].parent_id == "inv#1"
+
+
+def placed(*specs):
+    """specs: (text, x0): body-size lines at a given left edge."""
+    return [Line(page=1, top=100.0 + i, x0=x0, size=BODY, bold=False, text=text) for i, (text, x0) in enumerate(specs)]
+
+
+def test_closing_clause_after_sub_items_goes_to_the_parent():
+    # Clause numbers at x=40, clause text column at x=90; sub-items at x=60, wrapping at x=130.
+    parsed = parse_gcc(placed(
+        ("1. Rules", 40),
+        ("1.1. A traveller may bring the following", 40),
+        ("items on board:", 90),
+        ("1.1.1. one small bag with a handle and a", 60),
+        ("zip;", 130),
+        ("OR", 90),  # a connector between items stays with the item
+        ("1.1.2. one umbrella,", 60),
+        ("Items not listed here are refused at", 90),  # closing clause: back on the text column
+        ("the gate.", 90),
+        ("1.2. Travellers who arrive late may", 40),
+        ("be refused, and rebooking costs extra.", 90),  # a wrap of an ordinary clause: stays
+    ), BODY)
+    d = by_path(parsed)
+    assert d["1.1"].text == "1.1. A traveller may bring the following items on board:\nItems not listed here are refused at the gate."
+    assert d["1.1.1"].text == "1.1.1. one small bag with a handle and a zip; OR"
+    assert d["1.1.2"].text == "1.1.2. one umbrella,"
+    assert d["1.2"].text == "1.2. Travellers who arrive late may be refused, and rebooking costs extra."
+    assert parsed.moves == ["p1: 1.1.2 -> 1.1: Items not listed here are refused at"]
+
+
+def test_gcc_citations():
+    from boarding_pass.corpus.gcc import gcc_citation
+    assert gcc_citation("17.2.2") == "17.2.2"
+    assert gcc_citation("annex.4") == "Annex 4"
+    assert gcc_citation("def/applicable-law", "APPLICABLE LAW") == "Definition: APPLICABLE LAW"
+    assert gcc_citation("front") == "Front matter"
+
+
+def test_move_closing_clause_correction():
+    import pytest
+    from boarding_pass.corpus.sections import SectionDraft, move_closing_clause
+    drafts = [
+        SectionDraft(path="2", parent_path=None, level=1, label="2", title="", text="2. Refunds are:", pages=[1]),
+        SectionDraft(path="2.a", parent_path="2", level=2, label="a", title="", text="a half, or", pages=[1]),
+        SectionDraft(path="2.b", parent_path="2", level=2, label="b", title="", text="b all, paid in money.", pages=[2]),
+    ]
+    note = move_closing_clause(drafts, "2.b", "paid in money")
+    assert drafts[2].text == "b all,"
+    assert drafts[0].text == "2. Refunds are:\npaid in money." and drafts[0].pages == [1, 2]
+    assert note == "2.b -> 2: paid in money"
+    with pytest.raises(ValueError):
+        move_closing_clause(drafts, "2.a", "not there")
