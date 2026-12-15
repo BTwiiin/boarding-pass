@@ -28,6 +28,8 @@ NUM_RE = re.compile(r"^(\d{1,2}(?:\.\d{1,3}){0,5})\.\s+(\S.*)$")  # "17.2.2. In 
 ANNEX_RE = re.compile(r"^annex\b", re.I)
 DEFINITIONS_TITLE_RE = re.compile(r"definition", re.I)
 DEF_TERM_RE = re.compile(r"^([A-Z][A-Z0-9 /&’'()\-]{0,60}[A-Z)]):\s")  # "APPLICABLE LAW: all laws..."
+# Title-case terms, up to 5 words ("First-Month Fee: ...", "Subscriber or You: ...").
+TITLE_TERM_RE = re.compile(r"^([A-Z][\w’'\-]*(?: (?:[A-Z][\w’'\-]*|or|of|and)){0,4}):\s")
 # A short numbered line that reads like a title: capitalised, no sentence punctuation, few words.
 TITLE_LIKE_RE = re.compile(r"^[A-Z][^.;:,]{0,68}[^.;:,\s]$")
 MAX_TITLE_WORDS = 10
@@ -88,6 +90,7 @@ class _Open:
     title_parts: list[str] = field(default_factory=list)
     body_parts: list[str] = field(default_factory=list)
     pages: set[int] = field(default_factory=set)
+    label_x0: float | None = None  # where its number is printed (clauses)
     in_title: bool = False  # still collecting a heading that wraps over several lines
     title_from_shape: bool = False  # title inferred from a short line, not from font size
 
@@ -130,6 +133,8 @@ def gcc_citation(path: str, title: str = "") -> str:
         return f"Annex {path[len('annex.'):]}"
     if path.startswith("def/"):
         return f"Definition: {title}"
+    if "/" in path:  # a table row under a clause: "6.1/poland" -> "6.1, Poland"
+        return f"{path.split('/', 1)[0]}, {title}"
     return path
 
 
@@ -157,7 +162,11 @@ def text_column(lines: list[Line]) -> tuple[float, float | None]:
     return float(margin), float(text.most_common(1)[0][0]) if text else None
 
 
-def parse_gcc(lines: list[Line], body_size: float) -> GccParse:
+def parse_gcc(
+    lines: list[Line], body_size: float, def_term_re: re.Pattern = DEF_TERM_RE, bold_headings: bool = False
+) -> GccParse:
+    """def_term_re: how defined terms are printed. bold_headings: headings are bold body-size lines
+    (default: headings are printed larger than the body)."""
     warnings: list[str] = []
     moves: list[str] = []
     margin, text_x = text_column(lines)
@@ -173,7 +182,7 @@ def parse_gcc(lines: list[Line], body_size: float) -> GccParse:
     for i, line in enumerate(lines):
         current = redirect or opened[-1]
         next_text = lines[i + 1].text if i + 1 < len(lines) else ""
-        heading = line.size > body_size + HEADING_MARGIN
+        heading = line.size > body_size + HEADING_MARGIN or (bold_headings and line.bold)
 
         if heading and namespace == "" and prev is not None and ANNEX_RE.match(line.text):
             namespace, prev, top_clause = "annex.", None, None
@@ -211,6 +220,7 @@ def parse_gcc(lines: list[Line], body_size: float) -> GccParse:
                 opened.append(section)
                 by_path[section.path] = section
                 redirect, label_x0, wrap_x0 = None, line.x0, None
+                section.label_x0 = line.x0
                 if len(cand) == 1 and namespace == "":
                     top_clause = section
                 continue
@@ -228,7 +238,7 @@ def parse_gcc(lines: list[Line], body_size: float) -> GccParse:
 
         # The definitions clause is recognised by its (possibly wrapped) title, e.g. "... / Definitions".
         in_definitions = top_clause is not None and DEFINITIONS_TITLE_RE.search(" ".join(top_clause.title_parts))
-        term = DEF_TERM_RE.match(line.text) if in_definitions else None
+        term = def_term_re.match(line.text) if in_definitions else None
         if term:
             definition = _Open(
                 kind="def",
@@ -262,6 +272,29 @@ def parse_gcc(lines: list[Line], body_size: float) -> GccParse:
             if parent is not None:
                 moves.append(f"p{line.page}: {current.path} -> {parent.path}: {line.text[:60]}")
                 redirect = current = parent
+                current.body_parts.append("\n" + line.text)
+                current.pages.add(line.page)
+                continue
+
+        # ... or starts where an enclosing clause's number is printed, left of the item's own
+        # number ("5.4.1. from: / 5.4.1.1. A; / 5.4.1.2. B. / to anywhere; OR" -> 5.4.1).
+        if (
+            redirect is None
+            and current.kind == "clause"
+            and "." in current.label
+            and line.x0 < label_x0 - POSITION_TOLERANCE
+            and not line.text.startswith("•")
+            and not CONNECTOR_RE.match(line.text.strip())
+            and ends_item(current.body_parts or current.title_parts)
+        ):
+            ancestor = by_path.get(_parent_path(current.path, set(by_path)) or "")
+            while ancestor is not None and not (
+                ancestor.label_x0 is not None and abs(ancestor.label_x0 - line.x0) <= POSITION_TOLERANCE
+            ):
+                ancestor = by_path.get(_parent_path(ancestor.path, set(by_path)) or "")
+            if ancestor is not None:
+                moves.append(f"p{line.page}: {current.path} -> {ancestor.path}: {line.text[:60]}")
+                redirect = current = ancestor
                 current.body_parts.append("\n" + line.text)
                 current.pages.add(line.page)
                 continue

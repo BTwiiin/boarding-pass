@@ -14,10 +14,11 @@ import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from boarding_pass.corpus import manifest, report
-from boarding_pass.corpus.gcc import parse_gcc
+from boarding_pass.corpus import id_terms, manifest, report
+from boarding_pass.corpus.gcc import DEF_TERM_RE, TITLE_TERM_RE, parse_gcc, slugify
 from boarding_pass.corpus.law import STYLES, parse_law
 from boarding_pass.corpus.pdf_lines import Extraction, extract_pdf_lines, extract_word_lines
+from boarding_pass.corpus.tables import inside, read_table
 from boarding_pass.corpus.sections import (
     SectionDraft,
     assemble,
@@ -27,7 +28,7 @@ from boarding_pass.corpus.sections import (
     write_sections,
 )
 
-PARSERS = {"gcc", "law"}  # doc_types with a parser so far
+PARSERS = {"gcc", "law", "product_terms"}  # doc_types with a parser so far
 
 # Layout of each legal text, stated explicitly (see docs/corpus_build_log.md):
 #   columns: 2 for Official Journal pages; style: how paragraph/point numbers are printed;
@@ -39,6 +40,19 @@ LAW_LAYOUT = {
     "uk261": {"columns": 1, "style": "uk", "band": 0.11},
 }
 
+
+# Product terms use the GCC parser (numbered clauses), with their own layout:
+#   def_terms "title": defined terms printed in Title Case ("First-Month Fee: ...");
+#   bold_headings: clause headings are bold body-size lines;
+#   tables: ruled tables read cell by cell; each row becomes a child section of `anchor`
+#   (path "<anchor>/<slug of the row's first line>"), the header row a line in the anchor's text.
+PRODUCT_TERMS_LAYOUT = {
+    "subscription-terms": {
+        "def_terms": "title",
+        "bold_headings": True,
+        "tables": [{"pages": [5, 6], "anchor": "6.1"}],
+    },
+}
 
 # Per-section corrections, for closing clauses whose layout looks like the last item's own text
 # (no layout rule can separate them). Each one is logged in docs/corpus_build_log.md and listed in
@@ -89,10 +103,16 @@ def build(manifest_path: Path, raw_dir: Path, out_dir: Path, only: set[str] | No
     for sub in ("blocks", "text", "sections"):
         (out_dir / sub).mkdir(parents=True, exist_ok=True)
 
+    terms = id_terms.load(raw_dir.parent / "id_terms.csv") if rows else []
     built: list[report.DocResult] = []
     for row in rows:
         extraction, drafts, extra = _parse(row, raw_dir)
+        renamed = id_terms.rename_definitions(drafts, terms)
         doc_text, sections = assemble(row.doc_id, row.company, row.doc_type, drafts)
+        denied = id_terms.denied([v for s in sections for v in (s.section_id, s.citation)], terms)
+        extra.setdefault("extra_rows", []).append(("Definition IDs given a neutral slug", str(len(renamed))))
+        if denied:
+            extra["failures"] = [f"section IDs or citations contain a name listed in id_terms.csv: {denied}"]
 
         with (out_dir / "blocks" / f"{row.doc_id}.jsonl").open("w", encoding="utf-8") as f:
             for line in extraction.lines:
@@ -169,4 +189,64 @@ def _parse(row: manifest.ManifestRow, raw_dir: Path) -> tuple[Extraction, list[S
         }
         return extraction, parsed.drafts, extra
 
+    if row.doc_type == "product_terms":
+        if row.doc_id not in PRODUCT_TERMS_LAYOUT:
+            raise ValueError(f"{row.doc_id}: no layout in PRODUCT_TERMS_LAYOUT; add one before building")
+        layout = PRODUCT_TERMS_LAYOUT[row.doc_id]
+        extraction = extract_pdf_lines(path)
+        tables = [(spec["anchor"], read_table(path, spec["pages"])) for spec in layout.get("tables", [])]
+        lines = [l for l in extraction.lines if not any(inside(l, t) for _, t in tables)]
+        parsed = parse_gcc(
+            lines,
+            extraction.body_size,
+            TITLE_TERM_RE if layout.get("def_terms") == "title" else DEF_TERM_RE,
+            bold_headings=layout.get("bold_headings", False),
+        )
+        drafts = parsed.drafts
+        row_counts = []
+        for anchor, table in tables:
+            drafts = _insert_table(drafts, anchor, table)
+            row_counts.append(f"{anchor}: {len(table.rows)} rows on pages {[p for p, _ in table.boxes]}")
+        corrections = _corrections(row.doc_id, drafts)
+        table_chars = sum(len("".join(c.split())) for _, t in tables for r in [t.header] + [x.cells for x in t.rows] for c in r)
+        extra = {
+            "warnings": parsed.warnings,
+            "source_chars": sum(len("".join(l.text.split())) for l in lines) + table_chars,
+            "extra_rows": [
+                ("Defined terms (own sections)", str(sum(d.path.startswith("def/") for d in drafts))),
+                ("Tables read cell by cell", "; ".join(row_counts) or "none"),
+            ],
+            "extra_blocks": _moves_block(parsed.moves, corrections),
+        }
+        return extraction, drafts, extra
+
     raise ValueError(f"{row.doc_id}: no parser for doc_type {row.doc_type}")
+
+
+def _insert_table(drafts: list[SectionDraft], anchor: str, table) -> list[SectionDraft]:
+    """Header row -> a line of the anchor clause; each row -> a child section after the anchor's
+    own sub-sections. Row text: first cell's lines joined by spaces, then the other cells' lines."""
+    by_path = {d.path: d for d in drafts}
+    if anchor not in by_path:
+        raise ValueError(f"table anchor '{anchor}' not found")
+    parent = by_path[anchor]
+    parent.text += "\n" + " | ".join(" ".join(c.split("\n")) for c in table.header)
+    rows = []
+    for r in table.rows:
+        name = r.cells[0].split("\n", 1)[0].rstrip(";:, ")
+        rows.append(
+            SectionDraft(
+                path=f"{anchor}/{slugify(name)}",
+                parent_path=anchor,
+                level=parent.level + 1,
+                label=name,
+                title=name,
+                text="\n".join([" ".join(r.cells[0].split("\n"))] + [c for c in r.cells[1:] if c]),
+                pages=r.pages,
+                citation=f"{anchor}, {name}",
+            )
+        )
+    i = drafts.index(parent) + 1
+    while i < len(drafts) and (drafts[i].path.startswith(anchor + ".") or drafts[i].path.startswith(anchor + "/")):
+        i += 1
+    return drafts[:i] + rows + drafts[i:]

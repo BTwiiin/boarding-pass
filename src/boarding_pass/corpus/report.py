@@ -52,6 +52,7 @@ class DocResult:
     source_chars: int | None = None  # non-space chars the parser read; None = the extraction's lines
     extra_rows: list[tuple[str, str]] = field(default_factory=list)  # doc-type specific checks
     extra_blocks: list[str] = field(default_factory=list)  # doc-type specific Markdown
+    failures: list[str] = field(default_factory=list)  # found by the build itself (e.g. denied IDs)
 
 
 @dataclass
@@ -96,6 +97,7 @@ def _doc_section(doc: DocResult, failures: list[str]) -> list[str]:
         failures.append(f"{doc.doc_id}: citations empty or not unique {duplicate_citations}")
     if coverage < MIN_COVERAGE:
         failures.append(f"{doc.doc_id}: coverage {coverage:.1%} below {MIN_COVERAGE:.0%}")
+    failures.extend(f"{doc.doc_id}: {f}" for f in doc.failures)
 
     out = [
         f"## {doc.doc_id} (effective {doc.effective_date or '?'})",
@@ -104,7 +106,7 @@ def _doc_section(doc: DocResult, failures: list[str]) -> list[str]:
         "|---|---|",
         f"| Pages / kept lines | {ex.n_pages} / {len(ex.lines)} |",
         f"| Body font size | {ex.body_size} pt |",
-        f"| Tables detected by pdfplumber | {ex.n_tables} (read as text lines) |",
+        f"| Tables detected by pdfplumber | {ex.n_tables} |",
         f"| Sections | {len(secs)} (by level: {dict(sorted(levels.items()))}) |",
         f"| Coverage (kept text that ended up in a section) | {coverage:.1%} |",
         f"| Removed as page furniture | {removed_share:.1%} of characters |",

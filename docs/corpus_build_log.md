@@ -132,3 +132,24 @@ Section paths (prefix `{doc_id}#`):
   of Justice judgments; the Convention's general entry into force was 2003-11-04).
 - Coverage below 100% for the EUR-Lex texts is the line-break hyphens removed when words are
   rejoined (eu261: 43 characters, all "-").
+
+## 2026-12-15: product terms (frozen: subscription-terms), table rows, names kept out of IDs
+
+- subscription-terms is parsed by the GCC parser with its own layout (`PRODUCT_TERMS_LAYOUT` in
+  build.py): defined terms printed in Title Case ("First-Month Fee: ..."), clause headings bold at
+  body size. GCC output is unchanged by these options.
+- Closing clauses: the GCC rule also accepts a line starting where an enclosing clause's number is
+  printed, left of the item's own number (5.4.1 here). Moves in this document: 5.4.1.8 -> 5.4.1,
+  and the closing "in force from" line 8.3 -> 8.
+- The blackout-dates table in 6.1 (ruled, pages 5-6) is read cell by cell with pdfplumber
+  (`tables.py`): lines inside the table box are dropped from the clause text. The header row is a
+  line of 6.1 (cells joined with " | "); each row is a child section `6.1/<slug of the first
+  cell's first line>` (e.g. `6.1/poland`, citation "6.1, Poland"): first cell's lines joined by
+  spaces, then the date cell's lines. A row whose first cell is empty continues the previous row
+  across a page break. Cell text is verbatim; only the line order changes.
+- Names kept out of section IDs and citations: the git-ignored data/private/id_terms.csv (term,
+  slug) lists the airline's and product's names and the payment provider. A definition of a listed
+  term gets the neutral slug and citation (`def/the-airline`, `def/payment-provider`); the build
+  fails if any section ID or citation contains a listed term. The build also fails if the file is
+  missing.
+- The asterisk in the 6.1 table header is kept as printed; the document has no matching note.
