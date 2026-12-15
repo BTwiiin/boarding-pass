@@ -11,11 +11,12 @@ Outputs (all in the git-ignored data/private/):
 from __future__ import annotations
 
 import json
+from collections import Counter
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from boarding_pass.corpus import id_terms, manifest, report
-from boarding_pass.corpus import html_pages
+from boarding_pass.corpus import html_pages, markdown_docs
 from boarding_pass.corpus.gcc import DEF_TERM_RE, TITLE_TERM_RE, parse_gcc, slugify
 from boarding_pass.corpus.law import STYLES, parse_law
 from boarding_pass.corpus.pdf_lines import Extraction, Line, extract_pdf_lines, extract_word_lines
@@ -29,7 +30,9 @@ from boarding_pass.corpus.sections import (
     write_sections,
 )
 
-PARSERS = {"gcc", "law", "product_terms", "web_page"}  # doc_types with a parser so far
+PARSERS = {"gcc", "law", "product_terms", "web_page", "fees", "policy"}  # doc_types with a parser so far
+SYNTHETIC_DIR = Path("data/public/synthetic")
+MARKDOWN_TYPES = {"fees", "policy"}  # doc_types written as Markdown (synthetic documents)
 
 # Layout of each legal text, stated explicitly (see docs/corpus_build_log.md):
 #   columns: 2 for Official Journal pages; style: how paragraph/point numbers are printed;
@@ -99,14 +102,21 @@ class BuildResult:
     report_path: Path
 
 
-def build(manifest_path: Path, raw_dir: Path, out_dir: Path, only: set[str] | None = None) -> BuildResult:
+def build(
+    manifest_path: Path, raw_dir: Path, out_dir: Path, only: set[str] | None = None,
+    synthetic_dir: Path = SYNTHETIC_DIR,
+) -> BuildResult:
     rows = manifest.read_manifest(manifest_path)
+    # Synthetic documents are committed Markdown, not frozen raw files: their metadata is their
+    # front matter, and they are always rebuilt from the current file.
+    synthetic = {p.stem: p for p in sorted(synthetic_dir.glob("*.md"))}
     selected = [r for r in rows if only is None or r.doc_id in only]
     skipped = [r.doc_id for r in selected if r.doc_type not in PARSERS]
     to_build = {r.doc_id for r in selected if r.doc_type in PARSERS}
     if only is not None:
-        to_build |= only - {r.doc_id for r in rows}  # unknown IDs: let verify() report them
+        to_build |= only - {r.doc_id for r in rows} - set(synthetic)  # unknown IDs: verify() reports them
     rows = manifest.verify(manifest_path, raw_dir, only=to_build) if to_build else []
+    rows += [_synthetic_row(path) for doc_id, path in synthetic.items() if only is None or doc_id in only]
 
     for sub in ("blocks", "text", "sections"):
         (out_dir / sub).mkdir(parents=True, exist_ok=True)
@@ -129,21 +139,55 @@ def build(manifest_path: Path, raw_dir: Path, out_dir: Path, only: set[str] | No
         write_sections(sections, out_dir / "sections" / f"{row.doc_id}.parquet")
         built.append(report.DocResult(row.doc_id, row.effective_date, extraction, sections, **extra))
 
+    # Outputs of documents that no longer exist (e.g. a renamed doc_id) must not reach sections.parquet.
+    known = {r.doc_id for r in manifest.read_manifest(manifest_path)} | set(synthetic)
+    stale = sorted(p.stem for p in (out_dir / "sections").glob("*.parquet") if p.stem not in known)
+    for doc_id in stale:
+        for f in (out_dir / "sections" / f"{doc_id}.parquet", out_dir / "text" / f"{doc_id}.txt",
+                  out_dir / "blocks" / f"{doc_id}.jsonl"):
+            f.unlink(missing_ok=True)
+
     per_doc = sorted((out_dir / "sections").glob("*.parquet"))
     combine(per_doc, out_dir / "sections.parquet")
     all_sections: dict[str, list] = {}
     for section in read_sections(per_doc):
         all_sections.setdefault(section.doc_id, []).append(section)
 
-    rendered = report.render(built, all_sections, skipped)
+    forbidden = markdown_docs.forbidden_phrases(synthetic_dir)
+    rendered = report.render(built, all_sections, skipped, forbidden, stale)
     report_path = out_dir / "build_report.md"
     report_path.write_text(rendered.markdown, encoding="utf-8")
     return BuildResult([d.doc_id for d in built], skipped, rendered.failures, report_path)
 
 
+def _synthetic_row(path: Path) -> manifest.ManifestRow:
+    meta, _ = markdown_docs.read_front_matter(path)
+    if meta["doc_type"] not in MARKDOWN_TYPES:
+        raise ValueError(f"{path.name}: doc_type {meta['doc_type']!r} is not a Markdown type {sorted(MARKDOWN_TYPES)}")
+    return manifest.ManifestRow(
+        doc_id=meta["doc_id"], filename=str(path), company=meta["company"], doc_type=meta["doc_type"],
+        download_date="", effective_date=meta["effective_date"], sha256="", notes=f"status: {meta['status']}",
+    )
+
+
 def _parse(row: manifest.ManifestRow, raw_dir: Path) -> tuple[Extraction, list[SectionDraft], dict]:
     """Run the parser for the row's doc_type. Returns extraction, drafts, extra report fields."""
     path = raw_dir / row.filename
+    if row.doc_type in MARKDOWN_TYPES:
+        doc = markdown_docs.parse_markdown(Path(row.filename))
+        lines = [Line(page=1, top=float(i), x0=0.0, size=0.0, bold=False, text=t) for i, t in enumerate(doc.lines)]
+        chars = sum(len(t) for t in doc.lines)
+        extraction = Extraction(lines, Counter({"notice (header block, kept out of sections)": 1}), 1, 0.0, 0,
+                                chars + len(doc.notice), len(doc.notice))
+        extra = {
+            "warnings": doc.warnings,
+            "extra_rows": [
+                ("Source", f"Markdown, synthetic ({row.notes})"),
+                ("Table rows (own sections)", str(sum(d.level == 2 for d in doc.drafts))),
+            ],
+        }
+        return extraction, doc.drafts, extra
+
     if row.doc_type == "gcc":
         extraction = extract_pdf_lines(path)
         parsed = parse_gcc(extraction.lines, extraction.body_size)

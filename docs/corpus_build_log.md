@@ -30,7 +30,7 @@ change needs a migration of every file that references them.
 - Web pages (`gcc-page`, `help-adding-baggage`, `help-checked-baggage`): the frozen raw file is the
   saved HTML; the browser's `_files/` folders are ignored. Main content is extracted with
   BeautifulSoup, rule-based and verbatim. Selectors are logged here when that parser is written.
-- Synthetic documents (`fees-synthetic`, `agent-policy-synthetic`) are committed Markdown in
+- Synthetic documents (`fees`, `support-policy`; first named `fees-synthetic`, `agent-policy-synthetic`) are committed Markdown in
   `data/public/synthetic/`, outside the manifest; section IDs come from their `id` column.
 
 ## 2026-12-15: section-ID scheme v2 for `gcc` (frozen inputs: gcc-hu, gcc-uk, gcc-mt)
@@ -184,3 +184,34 @@ verbatim). Selectors:
   report, not kept. Text after the exclusion is still checked by the strict layout rules.
 - Web pages have no effective date: their version is the download date, so `corpus freeze` does
   not warn about an empty effective_date for doc_type web_page.
+
+## 2026-12-15: synthetic documents (fees, support-policy)
+
+- Source: committed Markdown in data/public/synthetic/, not frozen raw files. Metadata comes from
+  each file's front matter (doc_id = file name, company, doc_type `fees` / `policy`,
+  effective_date, status); every build reads the current file. A status other than `final` is
+  reported.
+- The "INVENTED FOR THIS PROJECT" notice (the blockquote under the title) is required (a file
+  without it is refused) and stays in the file for readers of the repository, but is never
+  section text: inside the project the fee sheet and the policy are the airline's own documents.
+  The build fails if any section of any document contains the marker, any sentence of any
+  synthetic file's notice, or a word that says a document is invented (`FICTION_TERMS`:
+  synthetic, invented, made up, fictional, this corpus, this project, stands in). The phrases
+  are read from every synthetic file on every build, so a partial build (`--doc`) checks them too.
+- Sections (`markdown_docs.py`): `front` (the title); each `##` heading -> slug of the heading,
+  with its paragraphs and list items (Markdown soft-wrapped lines joined); each table row ->
+  child section with path = the row's `id` (citation = the id). Row text: "<id>: <first cell>",
+  then "<column>: <cell>" for each other non-empty cell. Emphasis markers are dropped, code spans
+  kept. References: other row ids named in the text (e.g. "(idv-5)").
+- The parser fails on a table without a leading `id` column or a row with the wrong number of
+  cells. Every other line goes into the current section by construction, so there is no separate
+  "nothing lost" check.
+- doc_ids renamed before any task referenced them: `fees-synthetic` -> `fees`,
+  `agent-policy-synthetic` -> `support-policy` (section IDs and chunk metadata would otherwise
+  show "synthetic" to the agent). The folder and the notice still mark both as invented.
+- Body text that told the reader the documents are invented was rewritten ("stands in for that
+  page", "in this corpus", the fee sheet named by its doc_id). Policy esc-1(e) now reads "a fact
+  that neither the customer nor the tools can provide" (it overlapped with asking for missing facts).
+- Stale outputs: the build deletes sections/text/blocks files of any doc_id that is in neither the
+  manifest nor the synthetic folder (e.g. after a rename), and lists them in the report, so they
+  never reach sections.parquet.

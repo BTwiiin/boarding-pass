@@ -221,11 +221,34 @@ def _notice_check(by_doc: dict[str, list[Section]], failures: list[str]) -> list
     return out + [""]
 
 
-def render(built: list[DocResult], all_sections: dict[str, list[Section]], skipped: list[str]) -> Report:
+def _forbidden_check(all_sections: dict[str, list[Section]], forbidden: list[str], failures: list[str]) -> list[str]:
+    """The synthetic documents' notice is for the repository only: none of its sentences, and no
+    word that says a document is invented, may reach a section the agent can retrieve."""
+    hits = [
+        (s.section_id, f)
+        for secs in all_sections.values() for s in secs for f in forbidden
+        if f.lower() in " ".join(s.text.split()).lower()
+    ]
+    for sid, f in hits:
+        failures.append(f"notice or fiction text in a section: {sid} contains {f[:50]!r}")
+    return [
+        "## Notice and fiction text kept out of sections",
+        "",
+        f"Checked {sum(len(v) for v in all_sections.values())} sections for {len(forbidden)} phrases: "
+        + ("**FOUND**, see failures" if hits else "none found"),
+        "",
+    ]
+
+
+def render(
+    built: list[DocResult], all_sections: dict[str, list[Section]], skipped: list[str],
+    forbidden: list[str] | None = None, stale: list[str] | None = None,
+) -> Report:
     failures: list[str] = []
     body: list[str] = []
     for doc in built:
         body += _doc_section(doc, failures)
+    body += _forbidden_check(all_sections, forbidden or [], failures)
     body += _notice_check(all_sections, failures)
     for group in COMPARE_GROUPS:
         body += _cross_group(all_sections, group)
@@ -235,6 +258,8 @@ def render(built: list[DocResult], all_sections: dict[str, list[Section]], skipp
         f"Built in this run: {', '.join(d.doc_id for d in built) or 'none'}. "
         f"Skipped (no parser yet): {', '.join(skipped) or 'none'}.",
         "",
+    ] + ([f"Removed outputs of documents no longer in the manifest or the synthetic folder: {', '.join(stale)}.", ""]
+         if stale else []) + [
         "**Result: " + ("FAIL**" if failures else "PASS**"),
         "",
     ]
