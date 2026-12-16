@@ -12,7 +12,7 @@ from pathlib import Path
 
 import duckdb
 
-from boarding_pass.env.seed import SEED_DIR, TABLES
+from boarding_pass.env.layout import SEED_DIR, TABLES
 
 SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 

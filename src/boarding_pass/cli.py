@@ -12,6 +12,7 @@ DEFAULT_MANIFEST = Path("data/corpus_manifest.csv")
 DEFAULT_RAW_DIR = Path("data/private/raw")
 DEFAULT_OUT_DIR = Path("data/private")
 DEFAULT_SEED_DIR = Path("data/seed")
+DEFAULT_TASKS_DIR = Path("data/tasks")
 
 
 def _corpus_freeze(args: argparse.Namespace) -> int:
@@ -78,6 +79,33 @@ def _env_check(args: argparse.Namespace) -> int:
     return 1 if problems or missing else 0
 
 
+def _tasks_check(args: argparse.Namespace) -> int:
+    from boarding_pass.tasks.check import check_tasks
+
+    failures = check_tasks(args.root, args.split)
+    for failure in failures:
+        print(f"FAIL     {failure}")
+    print("Result: " + ("FAIL" if failures else "PASS"))
+    return 1 if failures else 0
+
+
+def _tasks_show(args: argparse.Namespace) -> int:
+    from boarding_pass.tasks.casefile import render_case_file
+    from boarding_pass.tasks.store import dump_task, read_task, task_files
+
+    paths = [p for p in task_files(args.root) if p.stem == args.id]
+    if len(paths) != 1:
+        print(f"{'no' if not paths else 'more than one'} task file named {args.id}.yaml under {args.root}",
+              file=sys.stderr)
+        return 1
+    task = read_task(paths[0])
+    print(f"# {paths[0]}")
+    print(dump_task(task))
+    print("# case file")
+    print(render_case_file(task))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="boarding-pass")
     groups = parser.add_subparsers(dest="group", required=True)
@@ -108,6 +136,17 @@ def main(argv: list[str] | None = None) -> int:
     check = env_cmds.add_parser("check", help="load the world, run the invariant checks, print coverage")
     check.add_argument("--seed-dir", type=Path, default=DEFAULT_SEED_DIR)
     check.set_defaults(func=_env_check)
+
+    tasks = groups.add_parser("tasks", help="task files: check and show")
+    tasks_cmds = tasks.add_subparsers(dest="command", required=True)
+    tcheck = tasks_cmds.add_parser("check", help="validate every task file")
+    tcheck.add_argument("--split", choices=["dev", "test", "train"])
+    tcheck.add_argument("--root", type=Path, default=DEFAULT_TASKS_DIR)
+    tcheck.set_defaults(func=_tasks_check)
+    tshow = tasks_cmds.add_parser("show", help="print a task and its case file")
+    tshow.add_argument("id")
+    tshow.add_argument("--root", type=Path, default=DEFAULT_TASKS_DIR)
+    tshow.set_defaults(func=_tasks_show)
 
     args = parser.parse_args(argv)
     return args.func(args)
