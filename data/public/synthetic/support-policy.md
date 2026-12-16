@@ -23,6 +23,13 @@ status: final
   `add_baggage`, `correct_passenger_name`, `request_refund`, `issue_wallet_credit`,
   `file_compensation_claim`.
 
+## Channel
+
+| id | rule |
+|---|---|
+| chan-1 | The support desk is an online channel. For every fee and deadline, use the rows of the fee sheet (Fees and deadlines) whose channel includes Online ("Online", "Online or Call Centre" or "Any"); fees for the Call Centre only, including the Call Centre service fee, are never charged here. |
+| chan-2 | Services offered only through the Call Centre or the airport ticket desk, such as the transfer after a missed flight or a change after the online deadline, are not available at the support desk: make no write, and tell the customer which channel offers the service and until when. |
+
 ## Identity verification
 
 | id | rule |
