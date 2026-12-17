@@ -28,7 +28,7 @@ status: final
 | id | rule |
 |---|---|
 | chan-1 | The support desk is an online channel. For every fee and deadline, use the rows of the fee sheet (Fees and deadlines) whose channel includes Online ("Online", "Online or Call Centre" or "Any"); fees for the Call Centre only, including the Call Centre service fee, are never charged here. |
-| chan-2 | Services offered only through the Call Centre or the airport ticket desk, such as the transfer after a missed flight or a change after the online deadline, are not available at the support desk: make no write, and tell the customer which channel offers the service and until when. |
+| chan-2 | A service that the fee sheet offers only through the Call Centre or at the airport (its channel column), such as the transfer after a missed flight, re-sending the itinerary or a flight change after the online deadline, is not available at the support desk: make no write, and tell the customer which channel offers the service and until when. Where the GCC tells the passenger to contact the Call Centre for something the support desk can do with its tools (for example a refund after a flight cancellation, or a name correction), the support desk handles it. |
 
 ## Identity verification
 

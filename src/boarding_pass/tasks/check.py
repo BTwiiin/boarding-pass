@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
+from decimal import Decimal, InvalidOperation
 from itertools import combinations
 from pathlib import Path
 
@@ -15,10 +16,12 @@ from pydantic import ValidationError
 
 from boarding_pass.env.layout import TABLES
 from boarding_pass.env.world import load_world
+from boarding_pass.tasks.feesheet import fees
 from boarding_pass.tasks.ruleset import SECTIONS_PATH, CorpusNotBuilt, check_cites
 from boarding_pass.tasks.schema import HELD_OUT_FAMILIES, OVERLAY_MIN_ID, Task
 from boarding_pass.tasks.store import TASKS_DIR, load_task_world, read_task, task_files
 
+EVENT_COLUMNS = ("actual_dep", "actual_arr", "cancellation_notice_at", "checked_in_at", "created_at", "attempted_at")
 NEAR_DUPLICATE = 0.6  # word 3-gram Jaccard similarity across splits
 STRING_KEYS = {"companies": "company", "airports": "iata", "bookings": "booking_ref"}
 
@@ -82,6 +85,8 @@ def check_tasks(root: Path = TASKS_DIR, split: str | None = None,
             failures.append(f"{rel}: overlay does not load: {err}")
         else:
             failures += [f"{rel}: {p}" for p in _gold_reference_problems(task, con)]
+            failures += [f"{rel}: {p}" for p in clock_problems(con, task.clock)]
+        failures += [f"{rel}: {p}" for p in message_problems(task)]
         for req in task.required_sections:
             for sid in req:
                 cited[sid].append(task.id)
@@ -150,4 +155,87 @@ def _gold_reference_problems(task: Task, con) -> list[str]:
         for table, column, value in checks:
             if not exists(table, column, value):
                 problems.append(f"gold action {n} ({action.tool}): {column} {value} does not exist in the task world")
+    return problems
+
+
+def clock_problems(con, clock) -> list[str]:
+    """The world (base + overlay) must look the same as it would at the task clock: nothing happened
+    after it, nothing that should have happened before it is still pending."""
+    problems = []
+
+    def report(what: str, sql: str) -> None:
+        rows = con.execute(sql, [clock]).fetchall()
+        if rows:
+            shown = ", ".join(str(r[0]) for r in rows[:3]) + (", ..." if len(rows) > 3 else "")
+            problems.append(f"world inconsistent at the clock: {what}: {len(rows)} row(s) ({shown})")
+
+    for table, columns in TABLES.items():
+        key = columns[0]
+        for col in columns:
+            if col in EVENT_COLUMNS:
+                report(f"{table}.{col} after the clock",
+                       f"SELECT {key} FROM {table} WHERE {col} > ? ORDER BY {key}")
+    report("scheduled or delayed flight departing at or before the clock",
+           "SELECT flight_id FROM flights WHERE status IN ('scheduled', 'delayed') "
+           "AND coalesce(estimated_dep, sched_dep) <= ? ORDER BY flight_id")
+    status_rules = {
+        "scheduled or delayed flight with an actual time":
+            "status IN ('scheduled', 'delayed') AND (actual_dep IS NOT NULL OR actual_arr IS NOT NULL)",
+        "departed flight without actual_dep, or with actual_arr":
+            "status = 'departed' AND (actual_dep IS NULL OR actual_arr IS NOT NULL)",
+        "arrived flight without actual_dep or actual_arr":
+            "status = 'arrived' AND (actual_dep IS NULL OR actual_arr IS NULL)",
+        "cancelled flight without cancellation_notice_at":
+            "status = 'cancelled' AND cancellation_notice_at IS NULL",
+    }
+    for what, cond in status_rules.items():
+        report(what, f"SELECT flight_id FROM flights WHERE {cond} AND ? IS NOT NULL ORDER BY flight_id")
+    return problems
+
+
+MONEY_ARGS = ("fee_amount", "fare_difference", "amount")
+
+
+def _amount_forms(value: str) -> set[str]:
+    try:
+        d = Decimal(str(value).replace(",", "."))
+    except InvalidOperation:
+        return set()
+    if not d.is_finite() or d == 0:
+        return set()
+    two = f"{d:.2f}"
+    forms = {two, two.replace(".", ",")}
+    if two.endswith(".00"):
+        forms.add(two[:-3])
+    elif two.endswith("0"):
+        forms |= {two[:-1], two[:-1].replace(".", ",")}
+    return forms
+
+
+def _contains_amount(text: str, form: str) -> bool:
+    return re.search(r"(?<![\d.,])" + re.escape(form) + r"(?![.,]?\d)", text) is not None
+
+
+def message_problems(task: Task) -> list[str]:
+    """A written message states every message fact and gives nothing of the answer away: no gold
+    amount, fee id or section ID. Empty messages (not yet worded) are skipped."""
+    message = task.message
+    if not message.strip():
+        return []
+    low = message.casefold()
+    problems = [f"message does not state message_facts.{k} ({v!r})"
+                for k, v in task.message_facts.items() if v.casefold() not in low]
+    amounts: set[str] = set(task.gold.reply_must_include)
+    for action in task.gold.actions:
+        amounts |= {str(action.args[k]) for k in MONEY_ARGS if action.args.get(k) is not None}
+    for amount in sorted(amounts):
+        for form in sorted(_amount_forms(amount)):
+            if _contains_amount(message, form):
+                problems.append(f"message contains the gold amount {form}")
+    for fee_id in fees():
+        if fee_id in low:
+            problems.append(f"message contains the fee id {fee_id}")
+    for sid in sorted({s for req in task.required_sections for s in req} | set(task.distractors)):
+        if sid.casefold() in low:
+            problems.append(f"message contains the section ID {sid}")
     return problems

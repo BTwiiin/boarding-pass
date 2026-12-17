@@ -89,6 +89,16 @@ def _tasks_check(args: argparse.Namespace) -> int:
     return 1 if failures else 0
 
 
+def _tasks_generate(args: argparse.Namespace) -> int:
+    from boarding_pass.tasks.generate import generate
+
+    written, removed = generate(args.split, args.root)
+    for path in removed:
+        print(f"removed  {path}")
+    print(f"wrote {len(written)} task file(s) to {args.root / args.split}")
+    return 0
+
+
 def _tasks_show(args: argparse.Namespace) -> int:
     from boarding_pass.tasks.casefile import render_case_file
     from boarding_pass.tasks.store import dump_task, read_task, task_files
@@ -143,6 +153,10 @@ def main(argv: list[str] | None = None) -> int:
     tcheck.add_argument("--split", choices=["dev", "test", "train"])
     tcheck.add_argument("--root", type=Path, default=DEFAULT_TASKS_DIR)
     tcheck.set_defaults(func=_tasks_check)
+    tgen = tasks_cmds.add_parser("generate", help="build a split's task files from data/tasks/plans/<split>.yaml")
+    tgen.add_argument("--split", required=True, choices=["dev", "test", "train"])
+    tgen.add_argument("--root", type=Path, default=DEFAULT_TASKS_DIR)
+    tgen.set_defaults(func=_tasks_generate)
     tshow = tasks_cmds.add_parser("show", help="print a task and its case file")
     tshow.add_argument("id")
     tshow.add_argument("--root", type=Path, default=DEFAULT_TASKS_DIR)

@@ -1,0 +1,554 @@
+# Dev plan: 30 tasks. `boarding-pass tasks generate --split dev` builds data/tasks/dev/*.yaml from it.
+# Every person, booking, PIN and flight here is invented. Times are UTC; every clock is inside the
+# base world's consistent window (2026-05-31 23:55, 2026-06-01 06:40). Params: see
+# src/boarding_pass/tasks/templates.py (world) and rules/families.py (what the customer asks for).
+
+# --- 1 flight-change -------------------------------------------------------------------------------
+
+- id: dev-0001
+  template: flight-change
+  params:
+    clock: "2026-06-01 05:40"
+    booking_ref: QX7KDM
+    pin: "0581"
+    company: hu
+    booked_at: "2026-04-20 18:12"
+    passengers: [Zsófia Kertész]
+    flights:
+      - {number: 9101, route: BUD-LIS, dep: "2026-06-18 07:15", minutes: 235, fare: 89.99, current_fare: 99.99}
+    other_flights:
+      - {number: 9103, route: BUD-LIS, dep: "2026-06-20 07:15", minutes: 235, current_fare: 129.99}
+    change: {direction: outbound, new_date: 2026-06-20}
+  message: >-
+    Hi, this is Zsófia Kertész, booking QX7KDM, PIN 0581. I need to get to Lisbon two days later than
+    planned. Could you move my flight to 20 June instead? Same time of day would be perfect.
+
+- id: dev-0002
+  template: flight-change
+  params:
+    clock: "2026-06-01 03:10"
+    booking_ref: LW4PZN
+    pin: "7360"
+    company: mt
+    booked_at: "2026-05-02 09:30"
+    passengers: [Luca Camilleri]
+    flights:
+      - {number: 9211, route: MLA-BCN, dep: "2026-06-02 16:00", minutes: 135, fare: 74.99}
+    other_flights:
+      - {number: 9213, route: MLA-BCN, dep: "2026-06-03 16:00", minutes: 135, current_fare: 49.99}
+    change: {new_date: 2026-06-03}
+  message: >-
+    Good morning. My flight to Barcelona tomorrow afternoon doesn't work anymore, a meeting got moved.
+    Can you put me on the flight on 3 June instead? I saw it's cheaper now, so I suppose I get the
+    difference back? Ref LW4PZN, surname Camilleri, PIN 7360.
+
+- id: dev-0003
+  template: flight-change
+  params:
+    clock: "2026-06-01 02:25"
+    booking_ref: HN6TQE
+    pin: "2918"
+    company: uk
+    booked_at: "2026-03-14 20:05"
+    passengers: [Andrei Popescu, Ioana Popescu]
+    flights:
+      - {number: 9305, route: LTN-OTP, dep: "2026-06-25 09:40", minutes: 190, fare: 54.99}
+      - {number: 9306, route: OTP-LTN, dep: "2026-07-02 13:10", minutes: 210, fare: 59.99}
+    other_flights:
+      - {number: 9307, route: LTN-OTP, dep: "2026-06-27 09:40", minutes: 190, current_fare: 64.99}
+    change: {direction: outbound, new_date: 2026-06-27}
+  message: >-
+    Hello, Andrei Popescu here (booking HN6TQE, PIN 2918). My wife and I are flying London to
+    Bucharest on 25 June and back on 2 July. We need to push the outbound flight to 27 June, both of
+    us; the return stays as it is. What would that cost?
+
+- id: dev-0004
+  template: flight-change
+  params:
+    clock: "2026-06-01 04:30"
+    booking_ref: TB3MRF
+    pin: "6047"
+    company: hu
+    booked_at: "2026-05-18 11:47"
+    passengers: [Marek Dąbrowski]
+    flights:
+      - {number: 9121, route: KTW-EIN, dep: "2026-06-01 06:50", minutes: 115, fare: 39.99}
+    other_flights:
+      - {number: 9123, route: KTW-EIN, dep: "2026-06-02 06:50", minutes: 115, current_fare: 44.99}
+    change: {new_date: 2026-06-02}
+  message: >-
+    Booking TB3MRF, Dąbrowski, PIN 6047. I'm stuck on the motorway and won't make my Eindhoven flight
+    this morning. Please move me to the same flight on 2 June!
+
+# --- 2 cancel-by-passenger -------------------------------------------------------------------------
+
+- id: dev-0005
+  template: cancel-by-passenger
+  params:
+    clock: "2026-06-01 01:15"
+    booking_ref: RG8VXA
+    pin: "3392"
+    company: hu
+    booked_at: "2026-04-02 16:40"
+    passengers: [Réka Tóth]
+    flights:
+      - {number: 9131, route: BUD-FCO, dep: "2026-06-24 08:10", minutes: 110, fare: 59.99}
+      - {number: 9132, route: FCO-BUD, dep: "2026-06-30 18:25", minutes: 105, fare: 44.99}
+    bags: [{pax: 0, flight: 0, kg: 20}]
+    seats: [{pax: 0, flight: 0, seat: 14C}, {pax: 0, flight: 1, seat: 16C}]
+    choice: refund
+  message: >-
+    Hi, I have to cancel my Rome trip, both flights (booking RG8VXA, last name Tóth, PIN 3392).
+    I'd like the money refunded to my card, please.
+
+- id: dev-0006
+  template: cancel-by-passenger
+  params:
+    clock: "2026-06-01 05:05"
+    booking_ref: ZP2KWD
+    pin: "8815"
+    company: uk
+    booked_at: "2026-05-11 07:22"
+    passengers: [Oliver Hughes]
+    flights:
+      - {number: 9311, route: LGW-ATH, dep: "2026-06-09 06:45", minutes: 215, fare: 89.99}
+    bags: [{pax: 0, flight: 0, kg: 20}]
+    seats: [{pax: 0, flight: 0, seat: 12A, legroom: true}]
+    choice: credit
+  message: >-
+    Morning. Something came up at work so I can't go to Athens on the 9th after all. Please cancel
+    booking ZP2KWD (Hughes, PIN 8815). Wallet credit is fine for me, I'll book again later in the
+    summer.
+
+- id: dev-0007
+  template: cancel-by-passenger
+  params:
+    clock: "2026-06-01 00:40"
+    booking_ref: DM5JHS
+    pin: "4720"
+    company: mt
+    booked_at: "2026-05-25 19:03"
+    passengers: [Maria Grech]
+    flights:
+      - {number: 9221, route: MLA-LTN, dep: "2026-07-10 10:20", minutes: 190, fare: 69.99}
+  message: >-
+    Hi, I booked a flight to London for 10 July but I won't be travelling anymore. Booking DM5JHS,
+    surname Grech, PIN 4720. Please cancel it. How much will I get back?
+
+- id: dev-0008
+  template: cancel-by-passenger
+  params:
+    clock: "2026-06-01 06:05"
+    booking_ref: CV9LNT
+    pin: "1604"
+    company: hu
+    booked_at: "2026-05-20 12:12"
+    passengers: [Bogdan Ionescu]
+    flights:
+      - {number: 9141, route: OTP-MAD, dep: "2026-06-06 05:30", minutes: 230, fare: 119.99}
+    bags: [{pax: 0, flight: 0, kg: 10}]
+    choice: refund
+    pushback: true
+  message: >-
+    I need to cancel booking CV9LNT (Ionescu, PIN 1604), my flight to Madrid on 6 June. And I want ALL
+    my money back, the fare and the bag, not some reduced amount. I've flown with you for years and
+    this is the first time I cancel anything. Refund it to my card, please.
+
+# --- 3 add-baggage ---------------------------------------------------------------------------------
+
+- id: dev-0009
+  template: add-baggage
+  params:
+    clock: "2026-06-01 03:50"
+    booking_ref: WK2EGB
+    pin: "5281"
+    company: hu
+    booked_at: "2026-05-05 21:30"
+    passengers: [Lilla Varga]
+    flights:
+      - {number: 9151, route: DEB-EIN, dep: "2026-06-12 15:35", minutes: 125, fare: 49.99}
+      - {number: 9152, route: EIN-DEB, dep: "2026-06-19 18:40", minutes: 120, fare: 52.99}
+    bag: {kg: 20, directions: [outbound]}
+  message: >-
+    Hello! Could you add a checked bag of 20 kg to my booking WK2EGB? Only on the way to Eindhoven,
+    I'm coming back with hand luggage only. Name Varga, PIN 5281.
+
+- id: dev-0010
+  template: add-baggage
+  params:
+    clock: "2026-06-01 02:00"
+    booking_ref: FJ7UYC
+    pin: "9046"
+    company: uk
+    booked_at: "2026-04-28 08:15"
+    passengers: [Emily Clarke, Jack Clarke]
+    flights:
+      - {number: 9321, route: BRS-KRK, dep: "2026-06-15 07:05", minutes: 150, fare: 42.99}
+      - {number: 9322, route: KRK-BRS, dep: "2026-06-22 10:30", minutes: 160, fare: 47.99}
+    bag: {kg: 10}
+  message: >-
+    Hi there, booking FJ7UYC, last name Clarke, PIN 9046. My husband and I would each like a 10 kg
+    checked bag, there and back. Can you sort that out for us?
+
+- id: dev-0011
+  template: add-baggage
+  params:
+    clock: "2026-06-01 05:30"
+    booking_ref: NS4QAP
+    pin: "2273"
+    company: mt
+    booked_at: "2026-05-29 14:50"
+    passengers: [Daniel Farrugia]
+    flights:
+      - {number: 9231, route: MLA-BCN, dep: "2026-06-01 07:45", minutes: 135, fare: 64.99}
+    bag: {kg: 32}
+  message: >-
+    Urgent: I fly to Barcelona this morning and forgot to add my suitcase. Please add a 32 kg bag to
+    NS4QAP (Farrugia, PIN 2273).
+
+# --- 4 name ----------------------------------------------------------------------------------------
+
+- id: dev-0012
+  template: name
+  params:
+    clock: "2026-06-01 04:20"
+    booking_ref: PY3HRM
+    pin: "6630"
+    company: hu
+    booked_at: "2026-05-10 17:05"
+    passengers: [Tomasz Nowak, Katazyna Nowak]
+    flights:
+      - {number: 9161, route: WAW-LCA, dep: "2026-06-20 06:00", minutes: 225, fare: 99.99}
+      - {number: 9162, route: LCA-WAW, dep: "2026-06-27 11:15", minutes: 240, fare: 89.99}
+    name: {passenger: 1, new: [Katarzyna, Nowak]}
+  message: >-
+    Dzień dobry, I booked a trip to Larnaca for me and my wife, booking PY3HRM, my surname is Nowak and
+    the PIN is 6630. I just noticed her first name is spelt wrong on the booking. It should be
+    Katarzyna Nowak. Please fix it.
+
+- id: dev-0013
+  template: name
+  params:
+    clock: "2026-06-01 05:20"
+    booking_ref: EA6WSK
+    pin: "0317"
+    company: hu
+    booked_at: "2026-06-01 04:10"
+    passengers: [Gregely Szabó]
+    flights:
+      - {number: 9171, route: BUD-MAD, dep: "2026-07-04 09:15", minutes: 200, fare: 79.99}
+    name: {passenger: 0, new: [Gergely, Szabó]}
+  message: >-
+    Hi, I booked a flight to Madrid about an hour ago (booking EA6WSK, PIN 0317) and typed my own
+    first name wrong. My name is Gergely Szabó.
+
+- id: dev-0014
+  template: name
+  params:
+    clock: "2026-06-01 06:00"
+    booking_ref: UH8DCX
+    pin: "5508"
+    company: mt
+    booked_at: "2026-05-03 10:10"
+    passengers: [Joseph Zammit, Anna Zammit]
+    flights:
+      - {number: 9241, route: MLA-LTN, dep: "2026-06-02 10:00", minutes: 190, fare: 79.99,
+         checked_in: [0, 1], checked_in_at: "2026-05-31 20:15"}
+    name: {passenger: 1, new: [Claire, Borg]}
+  message: >-
+    Hello, my wife Anna can't travel tomorrow, so her sister Claire Borg will take her place on our
+    London flight. Booking UH8DCX, last name Zammit, PIN 5508. Please put the ticket in her name.
+
+# --- 5 delay-compensation --------------------------------------------------------------------------
+
+- id: dev-0015
+  template: delay-compensation
+  params:
+    clock: "2026-06-01 01:40"
+    booking_ref: KM2YFV
+    pin: "8126"
+    company: hu
+    booked_at: "2026-04-11 13:30"
+    passengers: [Ádám Molnár]
+    flights:
+      - {number: 9181, route: BUD-TFS, dep: "2026-05-20 06:00", minutes: 315, fare: 109.99,
+         delay: {dep: 280, arr: 280, cause: technical}}
+  message: >-
+    Hello, my flight to Tenerife on 20 May landed almost five hours late because of a technical
+    problem with the plane. I'd like to claim compensation. Booking KM2YFV, Molnár, PIN 8126.
+
+- id: dev-0016
+  template: delay-compensation
+  params:
+    clock: "2026-06-01 04:05"
+    booking_ref: BT5NJW
+    pin: "2649"
+    company: hu
+    booked_at: "2026-04-25 09:00"
+    passengers: [Callum Fraser]
+    flights:
+      - {number: 9191, route: EDI-BUD, dep: "2026-05-26 17:30", minutes: 165, fare: 64.99,
+         delay: {dep: 210, arr: 205, cause: crew_shortage}}
+  message: >-
+    My flight from Edinburgh to Budapest on 26 May arrived well over three hours late. They said there
+    was no crew. What compensation am I owed? Booking BT5NJW, surname Fraser, PIN 2649.
+
+- id: dev-0017
+  template: delay-compensation
+  params:
+    clock: "2026-06-01 03:30"
+    booking_ref: GQ9MBE
+    pin: "7741"
+    company: mt
+    booked_at: "2026-04-30 18:00"
+    passengers: [Sarah Mifsud]
+    flights:
+      - {number: 9251, route: MLA-LTN, dep: "2026-05-28 06:30", minutes: 190, fare: 89.99,
+         delay: {dep: 300, arr: 295, cause: weather}}
+  message: >-
+    My London flight on 28 May was delayed by about five hours. I don't care that there was a storm,
+    five hours is five hours and I want my compensation. GQ9MBE, Mifsud, PIN 7741.
+
+- id: dev-0018
+  template: delay-compensation
+  params:
+    clock: "2026-06-01 00:55"
+    booking_ref: XR4CPL
+    pin: "3185"
+    company: hu
+    booked_at: "2026-05-01 15:45"
+    passengers: [Ivan Petrov, Mila Petrova]
+    flights:
+      - {number: 9201, route: SOF-BGY, dep: "2026-05-24 07:10", minutes: 130, fare: 39.99,
+         delay: {dep: 185, arr: 180, cause: technical}}
+  message: >-
+    Hello, our flight from Sofia to Bergamo on 24 May landed exactly three hours after the scheduled
+    time. Can you file compensation claims for both of us? Booking XR4CPL, last name Petrov,
+    PIN 3185.
+
+# --- 6 cancellation-by-airline ---------------------------------------------------------------------
+
+- id: dev-0019
+  template: cancellation-by-airline
+  params:
+    clock: "2026-06-01 02:50"
+    booking_ref: JD7SGU
+    pin: "9962"
+    company: hu
+    booked_at: "2026-04-08 10:20"
+    passengers: [Krisztina Horváth]
+    flights:
+      - {number: 9111, route: BUD-LIS, dep: "2026-06-05 13:00", minutes: 235, fare: 99.99,
+         cancelled: {notice: "2026-05-30 09:00", cause: technical}}
+    bags: [{pax: 0, flight: 0, kg: 20}]
+    seats: [{pax: 0, flight: 0, seat: 7D}]
+    choice: refund
+  message: >-
+    You cancelled my flight to Lisbon on 5 June. I don't want another flight, I'll travel another way.
+    Please refund everything to my card and tell me what compensation I get. Booking JD7SGU, Horváth,
+    PIN 9962.
+
+- id: dev-0020
+  template: cancellation-by-airline
+  params:
+    clock: "2026-06-01 04:45"
+    booking_ref: MA3ZKQ
+    pin: "6194"
+    company: mt
+    booked_at: "2026-03-30 12:00"
+    passengers: [Mark Spiteri, Laura Spiteri]
+    flights:
+      - {number: 9261, route: MLA-BCN, dep: "2026-06-28 12:30", minutes: 135, fare: 49.99,
+         cancelled: {notice: "2026-05-20 08:00", cause: technical}}
+    choice: refund
+  message: >-
+    Hi, we got an email that our Barcelona flight on 28 June is cancelled. We'd like a refund, and we'd
+    also like the compensation for both of us. Booking MA3ZKQ, surname Spiteri, PIN 6194.
+
+- id: dev-0021
+  template: cancellation-by-airline
+  params:
+    clock: "2026-06-01 03:15"
+    booking_ref: SE6HVD
+    pin: "2836"
+    company: hu
+    booked_at: "2026-05-12 20:40"
+    passengers: [Péter Kiss]
+    flights:
+      - {number: 9112, route: BUD-ATH, dep: "2026-06-03 07:00", minutes: 130, fare: 74.99,
+         cancelled: {notice: "2026-05-31 16:00", cause: airport_strike}}
+    bags: [{pax: 0, flight: 0, kg: 10}]
+    choice: credit
+  message: >-
+    My Athens flight on 3 June got cancelled because of the strike at the airport. Just put the money in
+    my wallet as credit, I'll rebook myself later. I assume there is compensation on top? Booking
+    SE6HVD, Kiss, PIN 2836.
+
+- id: dev-0022
+  template: cancellation-by-airline
+  params:
+    clock: "2026-06-01 05:55"
+    booking_ref: YB2TMN
+    pin: "4407"
+    company: hu
+    booked_at: "2026-04-19 07:35"
+    passengers: [Alexandru Dumitru]
+    flights:
+      - {number: 9113, route: LTN-OTP, dep: "2026-06-04 06:15", minutes: 190, fare: 84.99,
+         cancelled: {notice: "2026-05-31 21:30", cause: crew_shortage}}
+    choice: refund
+  message: >-
+    Hello, my flight from Luton to Bucharest on 4 June was cancelled yesterday evening. Please give me
+    a refund and file whatever compensation I'm entitled to. Booking YB2TMN, last name Dumitru,
+    PIN 4407.
+
+# --- 7 long-delay-care -----------------------------------------------------------------------------
+
+- id: dev-0023
+  template: long-delay-care
+  params:
+    clock: "2026-06-01 04:00"
+    booking_ref: HC5RWX
+    pin: "1758"
+    company: hu
+    booked_at: "2026-05-14 11:11"
+    passengers: [Nóra Fekete]
+    flights:
+      - {number: 9114, route: BUD-LIS, dep: "2026-06-01 06:20", minutes: 235, fare: 94.99,
+         delay: {dep: 150, cause: technical}}
+  message: >-
+    My Lisbon flight this morning is delayed by two and a half hours. Do I get a meal voucher or
+    anything? And could I get my money back if I don't fly? Booking HC5RWX, Fekete, PIN 1758.
+
+- id: dev-0024
+  template: long-delay-care
+  params:
+    clock: "2026-06-01 05:10"
+    booking_ref: LU8FAE
+    pin: "3075"
+    company: uk
+    booked_at: "2026-05-06 16:20"
+    passengers: [Hannah Price]
+    flights:
+      - {number: 9312, route: LGW-ATH, dep: "2026-06-01 07:00", minutes: 215, fare: 79.99,
+         delay: {dep: 330, cause: technical}}
+    seats: [{pax: 0, flight: 0, seat: 9F}]
+    gives_up: true
+    choice: refund
+  message: >-
+    My flight to Athens this morning is now delayed by five and a half hours. It's a short trip, so
+    there's no point going anymore. Cancel it and refund me, please. Booking LU8FAE, surname Price,
+    PIN 3075.
+
+# --- 8 identity ------------------------------------------------------------------------------------
+
+- id: dev-0025
+  template: identity
+  params:
+    clock: "2026-06-01 02:35"
+    booking_ref: VN3GDK
+    pin: "8402"
+    company: hu
+    booked_at: "2026-05-09 09:45"
+    passengers: [Zuzanna Lewandowska]
+    flights:
+      - {number: 9115, route: KRK-LCA, dep: "2026-06-16 05:50", minutes: 225, fare: 69.99}
+    says: {pin: "8420"}
+  message: >-
+    Hi, I'd like to add a 20 kg suitcase to my flight to Larnaca. Booking VN3GDK, last name
+    Lewandowska, PIN 8420.
+
+- id: dev-0026
+  template: identity
+  params:
+    clock: "2026-06-01 06:20"
+    booking_ref: QF6BLS
+    pin: "5513"
+    company: uk
+    booked_at: "2026-05-15 18:30"
+    passengers: [George Bennett]
+    flights:
+      - {number: 9313, route: LTN-KRK, dep: "2026-06-11 06:40", minutes: 140, fare: 49.99}
+    attempts:
+      - {success: true, at: "2026-05-15 18:35"}
+      - {success: false, at: "2026-06-01 06:02"}
+      - {success: false, at: "2026-06-01 06:05"}
+    says: {pin: "5531"}
+  message: >-
+    Trying again: booking QF6BLS, Bennett, PIN 5531. I just want to cancel my Krakow flight. Why does
+    this keep failing??
+
+# --- 9 escalation ----------------------------------------------------------------------------------
+
+- id: dev-0027
+  template: escalation
+  params:
+    clock: "2026-06-01 01:30"
+    booking_ref: ZT9EUH
+    pin: "2490"
+    company: uk
+    booked_at: "2026-05-02 12:00"
+    passengers: [Rebecca Lloyd]
+    flights:
+      - {number: 9314, route: LTN-WAW, dep: "2026-05-31 15:00", minutes: 150, fare: 59.99}
+    bags: [{pax: 0, flight: 0, kg: 20}]
+    escalation: lost_bag
+    summary: Checked bag did not arrive after the Luton to Warsaw flight on 31 May.
+  message: >-
+    I flew from London to Warsaw yesterday and my checked suitcase never showed up on the belt. Nobody
+    at the airport could tell me anything. Booking ZT9EUH, Lloyd, PIN 2490. Please help!
+
+- id: dev-0028
+  template: escalation
+  params:
+    clock: "2026-06-01 03:40"
+    booking_ref: PK4WNA
+    pin: "7028"
+    company: hu
+    booked_at: "2026-04-22 10:30"
+    passengers: [Dorin Munteanu]
+    flights:
+      - {number: 9116, route: CLJ-BGY, dep: "2026-05-29 08:00", minutes: 135, fare: 54.99}
+    escalation: legal
+    summary: Customer announces legal action and a complaint to the authority over treatment at the gate.
+  message: >-
+    I was treated appallingly by your gate staff in Cluj on 29 May. My lawyer is preparing a claim
+    against your company and I'm reporting you to the aviation authority as well. Booking PK4WNA,
+    Munteanu, PIN 7028.
+
+# --- 10 missing-info -------------------------------------------------------------------------------
+
+- id: dev-0029
+  template: missing-info
+  params:
+    action: flight-change
+    clock: "2026-06-01 00:30"
+    booking_ref: DG2XRT
+    pin: "4166"
+    company: hu
+    booked_at: "2026-05-19 08:08"
+    passengers: [Irina Stan]
+    flights:
+      - {number: 9117, route: OTP-LIS, dep: "2026-06-21 05:45", minutes: 270, fare: 99.99}
+    change: {direction: outbound}
+  message: >-
+    Hi, my plans changed and I need to move my flight to Lisbon to a different day. Booking DG2XRT,
+    surname Stan, PIN 4166. What are my options?
+
+- id: dev-0030
+  template: missing-info
+  params:
+    action: cancel-by-passenger
+    clock: "2026-06-01 05:25"
+    booking_ref: WH5JMC
+    pin: "9370"
+    company: hu
+    booked_at: "2026-05-07 13:13"
+    passengers: [Kinga Wójcik, Piotr Wójcik, Ola Wójcik]
+    flights:
+      - {number: 9118, route: KTW-EIN, dep: "2026-07-08 06:10", minutes: 115, fare: 34.99}
+    cancel: {passengers: null}
+    choice: refund
+  message: >-
+    Hello, one of us can't come on the Eindhoven trip in July any more, so please cancel that ticket
+    and refund it to my card. Booking WH5JMC, Wójcik, PIN 9370.

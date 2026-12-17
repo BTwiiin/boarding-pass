@@ -1,0 +1,181 @@
+id: dev-0003
+split: dev
+family: flight-change
+template: flight-change
+params:
+  clock: 2026-06-01 02:25
+  booking_ref: HN6TQE
+  pin: '2918'
+  company: uk
+  booked_at: 2026-03-14 20:05
+  passengers:
+  - Andrei Popescu
+  - Ioana Popescu
+  flights:
+  - number: 9305
+    route: LTN-OTP
+    dep: 2026-06-25 09:40
+    minutes: 190
+    fare: 54.99
+  - number: 9306
+    route: OTP-LTN
+    dep: 2026-07-02 13:10
+    minutes: 210
+    fare: 59.99
+  other_flights:
+  - number: 9307
+    route: LTN-OTP
+    dep: 2026-06-27 09:40
+    minutes: 190
+    current_fare: 64.99
+  change:
+    direction: outbound
+    new_date: '2026-06-27'
+clock: 2026-06-01T02:25Z
+message_facts:
+  booking_ref: HN6TQE
+  last_name: Popescu
+  pin: '2918'
+  new_date: 27 June
+message: Hello, Andrei Popescu here (booking HN6TQE, PIN 2918). My wife and I are flying London to Bucharest
+  on 25 June and back on 2 July. We need to push the outbound flight to 27 June, both of us; the return
+  stays as it is. What would that cost?
+followup: Yes, please go ahead.
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_UK}9305'
+    company: uk
+    origin: LTN
+    destination: OTP
+    sched_dep: '2026-06-25 09:40:00'
+    sched_arr: '2026-06-25 12:50:00'
+    status: scheduled
+    current_fare: '54.99'
+  - flight_id: 900002
+    flight_number: '{CARRIER_UK}9306'
+    company: uk
+    origin: OTP
+    destination: LTN
+    sched_dep: '2026-07-02 13:10:00'
+    sched_arr: '2026-07-02 16:40:00'
+    status: scheduled
+    current_fare: '59.99'
+  - flight_id: 900003
+    flight_number: '{CARRIER_UK}9307'
+    company: uk
+    origin: LTN
+    destination: OTP
+    sched_dep: '2026-06-27 09:40:00'
+    sched_arr: '2026-06-27 12:50:00'
+    status: scheduled
+    current_fare: '64.99'
+  customers:
+  - customer_id: 900001
+    first_name: Andrei
+    last_name: Popescu
+    email: andrei.popescu.hn6tqe@example.net
+  bookings:
+  - booking_ref: HN6TQE
+    customer_id: 900001
+    pin: '2918'
+    currency: GBP
+    status: active
+    created_at: '2026-03-14 20:05:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: HN6TQE
+    customer_id: 900001
+    first_name: Andrei
+    last_name: Popescu
+  - passenger_id: 900002
+    booking_ref: HN6TQE
+    customer_id: null
+    first_name: Ioana
+    last_name: Popescu
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '54.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  - ticket_id: 900002
+    passenger_id: 900002
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '54.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  - ticket_id: 900003
+    passenger_id: 900001
+    flight_id: 900002
+    direction: return
+    fare_paid: '59.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  - ticket_id: 900004
+    passenger_id: 900002
+    flight_id: 900002
+    direction: return
+    fare_paid: '59.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  payments:
+  - payment_id: 900001
+    booking_ref: HN6TQE
+    kind: charge
+    method: card
+    amount: '229.96'
+    currency: GBP
+    item: fare
+    created_at: '2026-03-14 20:05:00'
+case_queries:
+- tool: search_flights
+  args:
+    origin: LTN
+    destination: OTP
+    date: '2026-06-27'
+gold:
+  outcome: act
+  actions:
+  - tool: change_flight
+    args:
+      booking_ref: HN6TQE
+      ticket_ids:
+      - 900001
+      - 900002
+      new_flight_id: 900003
+      fee_id: flight-change-online-early
+      fee_amount: '39.00'
+      fare_difference: '10.00'
+  ask_for: ''
+  reply_must_include:
+  - '98.00'
+  rules:
+  - verify-first
+  - facts-needed
+  - online-deadline
+  - flight-change-fee
+  - fare-difference
+  - quote-then-act
+required_sections:
+- - fees#flight-change-online-early
+- - gcc-uk#6.4.3
+- - support-policy#ref-5
+distractors:
+- fees#flight-change-airport
+- fees#flight-change-online-late

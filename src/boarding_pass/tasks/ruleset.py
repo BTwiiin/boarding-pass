@@ -9,7 +9,7 @@ project owner. This module only provides:
   actually taken. Each static cite and each cite() call is one requirement: a list of
   interchangeable section IDs (a plain string = a one-element list).
 - trace(): context manager yielding a Trace with .rules and .required_sections.
-- load_rules(): imports every rules/*.py by file path so the rules register.
+- load_rules(): imports every rules/*.py (as one package) so the rules register.
 - check_cites(): which section IDs do not exist in the built corpus.
 """
 
@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import importlib.machinery
 import importlib.util
 import sys
 from collections.abc import Callable, Iterator, Sequence
@@ -25,6 +26,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import cache
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 import duckdb
@@ -197,24 +199,33 @@ def registered_rules() -> dict[str, RuleInfo]:
     return dict(_RULES)
 
 
+def _package(directory: Path) -> str:
+    """rules/ is imported as one package with a name unique to its path, so rule files can import
+    each other with relative imports (`from .law import regime`) and a test folder never clashes."""
+    name = "_boarding_pass_rules_" + hashlib.sha1(str(directory.resolve()).encode()).hexdigest()[:12]
+    if name not in sys.modules:
+        spec = importlib.machinery.ModuleSpec(name, None, is_package=True)
+        spec.submodule_search_locations = [str(directory)]
+        package = importlib.util.module_from_spec(spec)
+        sys.modules[name] = package
+    return name
+
+
 def load_rules(directory: str | Path = RULES_DIR) -> dict[str, RuleInfo]:
-    """Import every rules/*.py by file path (sorted). A file already imported is not imported again,
-    so calling this twice does not register duplicates."""
+    """Import every rules/*.py (sorted) as a module of the rules package. A module already imported
+    is not imported again, so calling this twice does not register duplicates."""
     directory = _resolve(directory)
+    package = _package(directory)
     for path in sorted(directory.glob("*.py")):
-        digest = hashlib.sha1(str(path.resolve()).encode()).hexdigest()[:12]
-        name = f"_boarding_pass_rules_{digest}_{path.stem}"
-        if name in sys.modules:
-            continue
-        spec = importlib.util.spec_from_file_location(name, path)
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[name] = module
-        try:
-            spec.loader.exec_module(module)
-        except BaseException:
-            del sys.modules[name]
-            raise
+        importlib.import_module(f"{package}.{path.stem}")
     return registered_rules()
+
+
+def rules_module(name: str, directory: str | Path = RULES_DIR) -> ModuleType:
+    """One module of the rules package (e.g. "families"), after load_rules()."""
+    directory = _resolve(directory)
+    load_rules(directory)
+    return sys.modules[f"{_package(directory)}.{name}"]
 
 
 # --- corpus section IDs -----------------------------------------------------------------------------

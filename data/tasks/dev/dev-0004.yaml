@@ -1,0 +1,114 @@
+id: dev-0004
+split: dev
+family: flight-change
+template: flight-change
+params:
+  clock: 2026-06-01 04:30
+  booking_ref: TB3MRF
+  pin: '6047'
+  company: hu
+  booked_at: 2026-05-18 11:47
+  passengers:
+  - Marek Dąbrowski
+  flights:
+  - number: 9121
+    route: KTW-EIN
+    dep: 2026-06-01 06:50
+    minutes: 115
+    fare: 39.99
+  other_flights:
+  - number: 9123
+    route: KTW-EIN
+    dep: 2026-06-02 06:50
+    minutes: 115
+    current_fare: 44.99
+  change:
+    new_date: '2026-06-02'
+clock: 2026-06-01T04:30Z
+message_facts:
+  booking_ref: TB3MRF
+  last_name: Dąbrowski
+  pin: '6047'
+  new_date: 2 June
+message: Booking TB3MRF, Dąbrowski, PIN 6047. I'm stuck on the motorway and won't make my Eindhoven flight
+  this morning. Please move me to the same flight on 2 June!
+followup: null
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_HU}9121'
+    company: hu
+    origin: KTW
+    destination: EIN
+    sched_dep: '2026-06-01 06:50:00'
+    sched_arr: '2026-06-01 08:45:00'
+    status: scheduled
+    current_fare: '39.99'
+  - flight_id: 900002
+    flight_number: '{CARRIER_HU}9123'
+    company: hu
+    origin: KTW
+    destination: EIN
+    sched_dep: '2026-06-02 06:50:00'
+    sched_arr: '2026-06-02 08:45:00'
+    status: scheduled
+    current_fare: '44.99'
+  customers:
+  - customer_id: 900001
+    first_name: Marek
+    last_name: Dąbrowski
+    email: marek.dabrowski.tb3mrf@example.net
+  bookings:
+  - booking_ref: TB3MRF
+    customer_id: 900001
+    pin: '6047'
+    currency: EUR
+    status: active
+    created_at: '2026-05-18 11:47:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: TB3MRF
+    customer_id: 900001
+    first_name: Marek
+    last_name: Dąbrowski
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '39.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  payments:
+  - payment_id: 900001
+    booking_ref: TB3MRF
+    kind: charge
+    method: card
+    amount: '39.99'
+    currency: EUR
+    item: fare
+    created_at: '2026-05-18 11:47:00'
+case_queries:
+- tool: search_flights
+  args:
+    origin: KTW
+    destination: EIN
+    date: '2026-06-02'
+gold:
+  outcome: redirect
+  actions: []
+  ask_for: 'past the online deadline: only at the airport ticket desk'
+  reply_must_include:
+  - airport
+  rules:
+  - verify-first
+  - facts-needed
+  - online-deadline
+required_sections:
+- - fees#deadline-flight-change-online
+- - support-policy#chan-2
+distractors:
+- fees#deadline-flight-change-call-centre

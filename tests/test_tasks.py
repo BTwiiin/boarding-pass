@@ -132,7 +132,7 @@ def test_task_save_and_read_round_trip(tmp_path, task):
     assert path == tmp_path / "dev" / "dev-0001.yaml"
     again = read_task(path)
     assert again == task and dump_task(again) == path.read_text()
-    assert yaml.safe_load(path.read_text())["clock"] == "2026-06-01T10:15Z"
+    assert yaml.safe_load(path.read_text())["clock"] == "2026-06-01T06:15Z"
 
 
 def test_task_schema_rejects_bad_fields():
@@ -222,3 +222,53 @@ def test_tasks_show(tmp_path, capsys, task):
     assert main(["tasks", "show", "dev-0001", "--root", str(tmp_path)]) == 0
     out = capsys.readouterr().out
     assert "id: dev-0001" in out and '"tool": "search_flights"' in out
+
+
+# --- clock consistency and messages -----------------------------------------------------------------
+
+def test_base_world_is_consistent_only_inside_the_clock_window():
+    from datetime import datetime
+    from boarding_pass.tasks.check import clock_problems
+    con = load_world()
+    assert clock_problems(con, datetime(2026, 5, 31, 23, 56)) == []
+    assert clock_problems(con, datetime(2026, 6, 1, 6, 39)) == []
+    assert any("created_at after the clock" in p for p in clock_problems(con, datetime(2026, 5, 31, 23, 50)))
+    assert any("departing at or before the clock" in p for p in clock_problems(con, datetime(2026, 6, 1, 6, 40)))
+
+
+def test_overlay_events_after_the_clock_are_caught():
+    from boarding_pass.tasks.check import clock_problems
+    from boarding_pass.tasks.store import load_task_world
+    late = make_task(clock="2026-06-01T01:00Z")  # the overlay's departed flight left at 05:40
+    problems = clock_problems(load_task_world(late), late.clock)
+    assert any("flights.actual_dep after the clock" in p for p in problems)
+
+
+def test_message_rules():
+    from boarding_pass.tasks.check import message_problems
+    assert message_problems(make_task()) == []
+    assert message_problems(make_task(message="")) == []  # not yet worded
+    missing = message_problems(make_task(message=f"Booking {REF}, PIN {PIN}: please move my flight."))
+    assert missing == ["message does not state message_facts.last_name ('Kowalczyk')"]
+    leaky = make_task(message=f"{REF} Kowalczyk {PIN}: is it 45 EUR, the flight-change-online-early fee "
+                              f"(fees#flight-change-online-late)?")
+    problems = message_problems(leaky)
+    assert "message contains the gold amount 45" in problems
+    assert "message contains the fee id flight-change-online-early" in problems
+    assert "message contains the section ID fees#flight-change-online-late" in problems
+    # an amount inside another number is not a leak
+    assert message_problems(make_task(message=f"{REF} Kowalczyk {PIN} flight 9450 at 4.50 pm, 145 km")) == []
+
+
+def test_plans_folder_is_not_scanned_as_tasks(tmp_path, task):
+    from boarding_pass.tasks.store import task_files
+    save_task(task, tmp_path)
+    (tmp_path / "plans").mkdir()
+    (tmp_path / "plans" / "dev.yaml").write_text("[]\n")
+    assert [p.name for p in task_files(tmp_path)] == ["dev-0001.yaml"]
+
+
+def test_committed_tasks_pass_the_check():
+    if not ruleset.SECTIONS_PATH.exists():
+        pytest.skip("corpus not built")
+    assert check_tasks() == []

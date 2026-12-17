@@ -1,0 +1,117 @@
+id: dev-0014
+split: dev
+family: name
+template: name
+params:
+  clock: 2026-06-01 06:00
+  booking_ref: UH8DCX
+  pin: '5508'
+  company: mt
+  booked_at: 2026-05-03 10:10
+  passengers:
+  - Joseph Zammit
+  - Anna Zammit
+  flights:
+  - number: 9241
+    route: MLA-LTN
+    dep: 2026-06-02 10:00
+    minutes: 190
+    fare: 79.99
+    checked_in:
+    - 0
+    - 1
+    checked_in_at: 2026-05-31 20:15
+  name:
+    passenger: 1
+    new:
+    - Claire
+    - Borg
+clock: 2026-06-01T06:00Z
+message_facts:
+  booking_ref: UH8DCX
+  last_name: Zammit
+  pin: '5508'
+  new_name: Claire Borg
+message: Hello, my wife Anna can't travel tomorrow, so her sister Claire Borg will take her place on our
+  London flight. Booking UH8DCX, last name Zammit, PIN 5508. Please put the ticket in her name.
+followup: null
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_MT}9241'
+    company: mt
+    origin: MLA
+    destination: LTN
+    sched_dep: '2026-06-02 10:00:00'
+    sched_arr: '2026-06-02 13:10:00'
+    status: scheduled
+    current_fare: '79.99'
+  customers:
+  - customer_id: 900001
+    first_name: Joseph
+    last_name: Zammit
+    email: joseph.zammit.uh8dcx@example.net
+  bookings:
+  - booking_ref: UH8DCX
+    customer_id: 900001
+    pin: '5508'
+    currency: EUR
+    status: active
+    created_at: '2026-05-03 10:10:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: UH8DCX
+    customer_id: 900001
+    first_name: Joseph
+    last_name: Zammit
+  - passenger_id: 900002
+    booking_ref: UH8DCX
+    customer_id: null
+    first_name: Anna
+    last_name: Zammit
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '79.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: '2026-05-31 20:15:00'
+  - ticket_id: 900002
+    passenger_id: 900002
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '79.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: '2026-05-31 20:15:00'
+  payments:
+  - payment_id: 900001
+    booking_ref: UH8DCX
+    kind: charge
+    method: card
+    amount: '159.98'
+    currency: EUR
+    item: fare
+    created_at: '2026-05-03 10:10:00'
+case_queries: []
+gold:
+  outcome: inform
+  actions: []
+  ask_for: no name change after check-in
+  reply_must_include: []
+  rules:
+  - verify-first
+  - name-correction-or-change
+  - online-deadline
+  - name-change-after-check-in
+required_sections:
+- - support-policy#name-2
+- - support-policy#name-4
+distractors:
+- support-policy#name-1

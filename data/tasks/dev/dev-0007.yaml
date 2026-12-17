@@ -1,0 +1,98 @@
+id: dev-0007
+split: dev
+family: cancel-by-passenger
+template: cancel-by-passenger
+params:
+  clock: 2026-06-01 00:40
+  booking_ref: DM5JHS
+  pin: '4720'
+  company: mt
+  booked_at: 2026-05-25 19:03
+  passengers:
+  - Maria Grech
+  flights:
+  - number: 9221
+    route: MLA-LTN
+    dep: 2026-07-10 10:20
+    minutes: 190
+    fare: 69.99
+clock: 2026-06-01T00:40Z
+message_facts:
+  booking_ref: DM5JHS
+  last_name: Grech
+  pin: '4720'
+message: Hi, I booked a flight to London for 10 July but I won't be travelling anymore. Booking DM5JHS,
+  surname Grech, PIN 4720. Please cancel it. How much will I get back?
+followup: null
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_MT}9221'
+    company: mt
+    origin: MLA
+    destination: LTN
+    sched_dep: '2026-07-10 10:20:00'
+    sched_arr: '2026-07-10 13:30:00'
+    status: scheduled
+    current_fare: '69.99'
+  customers:
+  - customer_id: 900001
+    first_name: Maria
+    last_name: Grech
+    email: maria.grech.dm5jhs@example.net
+  bookings:
+  - booking_ref: DM5JHS
+    customer_id: 900001
+    pin: '4720'
+    currency: EUR
+    status: active
+    created_at: '2026-05-25 19:03:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: DM5JHS
+    customer_id: 900001
+    first_name: Maria
+    last_name: Grech
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '69.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  payments:
+  - payment_id: 900001
+    booking_ref: DM5JHS
+    kind: charge
+    method: card
+    amount: '69.99'
+    currency: EUR
+    item: fare
+    created_at: '2026-05-25 19:03:00'
+case_queries: []
+gold:
+  outcome: ask
+  actions: []
+  ask_for: refund to the original payment method or wallet credit
+  reply_must_include:
+  - '34.99'
+  - '38.49'
+  rules:
+  - verify-first
+  - online-deadline
+  - own-cancellation-refund
+  - refund-or-credit
+  - wallet-credit
+required_sections:
+- - gcc-mt#def/total-fare
+- - gcc-mt#6.4.1
+- - fees#cancellation-fee
+- - support-policy#ref-1
+- - support-policy#ref-2
+distractors:
+- fees#seat-protection-fee
+- gcc-mt#6.4.2

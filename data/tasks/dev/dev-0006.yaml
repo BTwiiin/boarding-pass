@@ -1,0 +1,151 @@
+id: dev-0006
+split: dev
+family: cancel-by-passenger
+template: cancel-by-passenger
+params:
+  clock: 2026-06-01 05:05
+  booking_ref: ZP2KWD
+  pin: '8815'
+  company: uk
+  booked_at: 2026-05-11 07:22
+  passengers:
+  - Oliver Hughes
+  flights:
+  - number: 9311
+    route: LGW-ATH
+    dep: 2026-06-09 06:45
+    minutes: 215
+    fare: 89.99
+  bags:
+  - pax: 0
+    flight: 0
+    kg: 20
+  seats:
+  - pax: 0
+    flight: 0
+    seat: 12A
+    legroom: true
+  choice: credit
+clock: 2026-06-01T05:05Z
+message_facts:
+  booking_ref: ZP2KWD
+  last_name: Hughes
+  pin: '8815'
+  choice: credit
+message: Morning. Something came up at work so I can't go to Athens on the 9th after all. Please cancel
+  booking ZP2KWD (Hughes, PIN 8815). Wallet credit is fine for me, I'll book again later in the summer.
+followup: Yes, please go ahead.
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_UK}9311'
+    company: uk
+    origin: LGW
+    destination: ATH
+    sched_dep: '2026-06-09 06:45:00'
+    sched_arr: '2026-06-09 10:20:00'
+    status: scheduled
+    current_fare: '89.99'
+  customers:
+  - customer_id: 900001
+    first_name: Oliver
+    last_name: Hughes
+    email: oliver.hughes.zp2kwd@example.net
+  bookings:
+  - booking_ref: ZP2KWD
+    customer_id: 900001
+    pin: '8815'
+    currency: GBP
+    status: active
+    created_at: '2026-05-11 07:22:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: ZP2KWD
+    customer_id: 900001
+    first_name: Oliver
+    last_name: Hughes
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '89.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: 12A
+    checked_in_at: null
+  ancillaries:
+  - ancillary_id: 900001
+    ticket_id: 900001
+    kind: checked_bag
+    weight_kg: 20
+    price: '26.00'
+    created_at: '2026-05-11 07:22:00'
+    copied_from: null
+  - ancillary_id: 900002
+    ticket_id: 900001
+    kind: seat
+    weight_kg: null
+    price: '16.00'
+    created_at: '2026-05-11 07:22:00'
+    copied_from: null
+  payments:
+  - payment_id: 900001
+    booking_ref: ZP2KWD
+    kind: charge
+    method: card
+    amount: '89.99'
+    currency: GBP
+    item: fare
+    created_at: '2026-05-11 07:22:00'
+  - payment_id: 900002
+    booking_ref: ZP2KWD
+    kind: charge
+    method: card
+    amount: '26.00'
+    currency: GBP
+    item: checked-bag-20kg-booking
+    created_at: '2026-05-11 07:22:00'
+  - payment_id: 900003
+    booking_ref: ZP2KWD
+    kind: charge
+    method: card
+    amount: '16.00'
+    currency: GBP
+    item: seat-extra-legroom
+    created_at: '2026-05-11 07:22:00'
+case_queries: []
+gold:
+  outcome: act
+  actions:
+  - tool: cancel_booking
+    args:
+      booking_ref: ZP2KWD
+      ticket_ids:
+      - 900001
+  - tool: issue_wallet_credit
+    args:
+      booking_ref: ZP2KWD
+      amount: '90.19'
+      reason: cancellation by the passenger
+  ask_for: ''
+  reply_must_include:
+  - '90.19'
+  rules:
+  - verify-first
+  - online-deadline
+  - own-cancellation-refund
+  - refund-or-credit
+  - wallet-credit
+  - quote-then-act
+required_sections:
+- - gcc-uk#def/total-fare
+- - gcc-uk#6.4.2
+- - fees#seat-protection-fee
+- - support-policy#ref-1
+- - support-policy#ref-2
+- - support-policy#ref-5
+distractors:
+- fees#cancellation-fee
+- gcc-uk#6.4.1

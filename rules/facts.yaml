@@ -1,0 +1,120 @@
+# Facts the rule table uses. Every value carries `cite`: the section ID(s) it comes from (never the
+# document text). Fee amounts are not here: they are read from the fee sheet (tasks/feesheet.py).
+#
+# A `cite` list means: all of these sections together give the fact. Company-specific GCC facts list
+# the clause in all three GCCs (same number in each; checked against the corpus); a rule cites only
+# the operating company's one.
+
+law:
+  eu261:
+    currency: {value: EUR, cite: eu261#art7.1}
+    # Where EU261 applies (EU 27 + Iceland, Norway, Switzerland). "Intra-Community" = both airports
+    # in this area. Must equal env/law_areas.EU261_COUNTRIES (a test checks it).
+    area:
+      # ("NO" is quoted: unquoted, YAML reads it as false)
+      value: [AT, BE, BG, CY, CZ, DE, DK, EE, ES, FI, FR, GR, HR, HU, IE, IT, LT, LU, LV, MT, NL, PL,
+              PT, RO, SE, SI, SK, IS, "NO", CH]
+      cite: [eu261#art3.1.a, eu261-guidelines#fn20]
+    eea_ch: {value: [IS, "NO", CH], cite: eu261-guidelines#fn20}
+    # Operating companies that are Community carriers (licensed by an EU member state); GCC 1.2 of
+    # each company says where it is registered. A rule cites only the operating company's 1.2.
+    community_carriers: {value: [hu, mt], cite: [eu261#art2.c, gcc-hu#1.2, gcc-mt#1.2]}
+    compensation:  # by great-circle distance of the flight
+      distance_method: {value: great circle, cite: eu261#art7.4}
+      short: {max_km: 1500, amount: 250, cite: eu261#art7.1.a}
+      # 400 also for EVERY intra-Community flight over 1500 km, however long
+      medium: {max_km: 3500, amount: 400, cite: eu261#art7.1.b}
+      long: {amount: 600, cite: eu261#art7.1.c}
+    # Arrival delay giving the Art. 7 compensation (Sturgeon case law); arrival = doors open.
+    delay_compensation: {value: 180, unit: minutes, cite: [eu261-guidelines#4.4.7, eu261-guidelines#3.3.3]}
+    # No compensation if told of the cancellation at least 2 weeks before the scheduled departure.
+    cancellation_notice: {value: 14, unit: days, cite: eu261#art5.1.c.i}
+    # The carrier need not pay compensation if extraordinary circumstances caused it.
+    exemption:
+      cancellation: {value: true, cite: eu261#art5.3}
+      delay: {value: true, cite: [eu261#art5.3, eu261-guidelines#4.4.7]}
+    care:  # departure delay from which care is owed (Art. 6(1))
+      short: {max_km: 1500, value: 120, unit: minutes, cite: eu261#art6.1.a}
+      # 180 also for EVERY intra-Community flight over 1500 km
+      medium: {max_km: 3500, value: 180, unit: minutes, cite: eu261#art6.1.b}
+      long: {value: 240, unit: minutes, cite: eu261#art6.1.c}
+    refund_on_delay: {value: 300, unit: minutes, cite: [eu261#art6.1.iii, eu261#art8.1.a]}
+    extraordinary:  # disruption_cause -> extraordinary circumstances?
+      technical: {value: false, cite: eu261-guidelines#5.2.2}
+      crew_shortage: {value: false, cite: eu261-guidelines#5.2.2}
+      weather: {value: true, cite: eu261#rec14}
+      security: {value: true, cite: eu261#rec14}
+      political_unrest: {value: true, cite: eu261#rec14}
+      bird_strike: {value: true, cite: eu261-guidelines#5.2.3}
+      airport_strike: {value: true, cite: eu261-guidelines#5.2.3}
+      atc_restriction: {value: true, cite: [eu261#rec14, eu261-guidelines#5.2.3]}
+
+  uk261:
+    currency: {value: GBP, cite: uk261#art7.1}
+    area: {value: [GB], cite: uk261#art3.1.a}
+    # Who counts as a Community carrier / UK air carrier for UK261 Art. 3(1)(b).
+    community_carriers: {value: [hu, mt], cite: [uk261#art2.c, gcc-hu#1.2, gcc-mt#1.2]}
+    uk_carriers: {value: [uk], cite: [uk261#art2.m, gcc-uk#1.2]}
+    compensation:
+      distance_method: {value: great circle, cite: uk261#art7.4}
+      short: {max_km: 1500, amount: 220, cite: uk261#art7.1.a}
+      medium: {max_km: 3500, amount: 350, cite: uk261#art7.1.b}
+      long: {amount: 520, cite: uk261#art7.1.c}
+    # UK261 states the 3-hour rule itself; arrival time = passengers may leave the aircraft.
+    delay_compensation: {value: 180, unit: minutes, cite: [uk261#art6.3, uk261#art2.n]}
+    cancellation_notice: {value: 14, unit: days, cite: uk261#art5.1.c.i}
+    exemption:
+      cancellation: {value: true, cite: uk261#art5.3}
+      delay: {value: true, cite: uk261#art6.4}
+    care:
+      short: {max_km: 1500, value: 120, unit: minutes, cite: uk261#art6.1.a}
+      medium: {max_km: 3500, value: 180, unit: minutes, cite: uk261#art6.1.b}
+      long: {value: 240, unit: minutes, cite: uk261#art6.1.c}
+    refund_on_delay: {value: 300, unit: minutes, cite: [uk261#art6.1.c.iii, uk261#art8.1.a]}
+    # Same classification as EU261. UK261 has its own definition (Art. 2(o)), its own recital 14,
+    # and names air traffic management decisions explicitly (Art. 2(o)(b)); for case law on technical
+    # faults, crew and external events the corpus has only the EU Commission guidelines.
+    extraordinary:
+      technical: {value: false, cite: [uk261#art2.o.a, eu261-guidelines#5.2.2]}
+      crew_shortage: {value: false, cite: [uk261#art2.o.a, eu261-guidelines#5.2.2]}
+      weather: {value: true, cite: uk261#rec14}
+      security: {value: true, cite: uk261#rec14}
+      political_unrest: {value: true, cite: uk261#rec14}
+      bird_strike: {value: true, cite: [uk261#art2.o.a, eu261-guidelines#5.2.3]}
+      airport_strike: {value: true, cite: [uk261#art2.o.a, eu261-guidelines#5.2.3]}
+      atc_restriction: {value: true, cite: uk261#art2.o.b}
+
+gcc:
+  # Own cancellation: up to the 14th day before departure -> 6.4.1 (Total Fare - Cancellation Fee;
+  # seat fees are never refunded, 9.8); within 14 days -> 6.4.2 (Total Fare - Fees for Other Services
+  # - Seat Protection Fee, i.e. the fare minus the Seat Protection Fee).
+  own_cancellation_days: {value: 14, unit: days, cite: [gcc-hu#6.4.1, gcc-uk#6.4.1, gcc-mt#6.4.1]}
+  own_cancellation_early: {value: "fare + ancillaries except seats - cancellation-fee",
+                           cite: [gcc-hu#6.4.1, gcc-uk#6.4.1, gcc-mt#6.4.1]}
+  seat_fee_not_refunded: {value: true, cite: [gcc-hu#9.8, gcc-uk#9.8, gcc-mt#9.8]}
+  own_cancellation_late: {value: "fare - seat-protection-fee", cite: [gcc-hu#6.4.2, gcc-uk#6.4.2, gcc-mt#6.4.2]}
+  total_fare: {value: "fare + fees for other services", cite: [gcc-hu#def/total-fare, gcc-uk#def/total-fare, gcc-mt#def/total-fare]}
+  # Airline cancellation: refund of the Total Fare of the cancelled flight, seat fee included.
+  airline_cancellation_refund: {value: "fare + all ancillaries",
+                                cite: [gcc-hu#5.8.4, gcc-uk#5.8.4, gcc-mt#5.8.4, gcc-hu#6.3.2.3, gcc-uk#6.3.2.3, gcc-mt#6.3.2.3]}
+  # Seat fee refunded when the booking is cancelled after an airline cancellation or a delay > 5 h.
+  seat_fee_refunded: {value: true, cite: [gcc-hu#9.9.2.1, gcc-uk#9.9.2.1, gcc-mt#9.9.2.1]}
+  # Flight change: Service Fee + fare difference; a lower new fare is not refunded.
+  fare_difference: {value: "max(0, new fare - fare paid)", cite: [gcc-hu#6.4.3, gcc-uk#6.4.3, gcc-mt#6.4.3]}
+  # Free name correction within 2 hours of booking.
+  free_name_correction: {value: 2, unit: hours, cite: [gcc-hu#4.1.3, gcc-uk#4.1.3, gcc-mt#4.1.3]}
+
+fees:
+  # "3 days or more before departure" -> early row; less -> late row.
+  flight_change_early: {value: 72, unit: hours, cite: [fees#flight-change-online-early, fees#flight-change-online-late]}
+  # Online deadlines: hours before the scheduled departure (fee sheet, Deadlines).
+  online_deadline:
+    flight_change: {value: 3, unit: hours, cite: fees#deadline-flight-change-online}
+    name: {value: 3, unit: hours, cite: fees#deadline-name-online}
+    baggage: {value: 3, unit: hours, cite: fees#deadline-add-bag-online}
+    cancel: {value: 3, unit: hours, cite: fees#deadline-cancel-online}
+
+policy:
+  wallet_credit: {value: 110, unit: percent, cite: support-policy#ref-2}
+  name_correction_max_edits: {value: 3, unit: characters, cite: support-policy#name-1}
+  failed_attempts_limit: {value: 3, cite: support-policy#idv-3}

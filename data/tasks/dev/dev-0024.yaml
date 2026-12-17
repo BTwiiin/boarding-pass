@@ -1,0 +1,143 @@
+id: dev-0024
+split: dev
+family: long-delay-care
+template: long-delay-care
+params:
+  clock: 2026-06-01 05:10
+  booking_ref: LU8FAE
+  pin: '3075'
+  company: uk
+  booked_at: 2026-05-06 16:20
+  passengers:
+  - Hannah Price
+  flights:
+  - number: 9312
+    route: LGW-ATH
+    dep: 2026-06-01 07:00
+    minutes: 215
+    fare: 79.99
+    delay:
+      dep: 330
+      cause: technical
+  seats:
+  - pax: 0
+    flight: 0
+    seat: 9F
+  gives_up: true
+  choice: refund
+clock: 2026-06-01T05:10Z
+message_facts:
+  booking_ref: LU8FAE
+  last_name: Price
+  pin: '3075'
+  choice: refund
+message: My flight to Athens this morning is now delayed by five and a half hours. It's a short trip,
+  so there's no point going anymore. Cancel it and refund me, please. Booking LU8FAE, surname Price, PIN
+  3075.
+followup: Yes, please go ahead.
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_UK}9312'
+    company: uk
+    origin: LGW
+    destination: ATH
+    sched_dep: '2026-06-01 07:00:00'
+    sched_arr: '2026-06-01 10:35:00'
+    status: delayed
+    estimated_dep: '2026-06-01 12:30:00'
+    estimated_arr: '2026-06-01 16:05:00'
+    disruption_cause: technical
+    current_fare: '79.99'
+  customers:
+  - customer_id: 900001
+    first_name: Hannah
+    last_name: Price
+    email: hannah.price.lu8fae@example.net
+  bookings:
+  - booking_ref: LU8FAE
+    customer_id: 900001
+    pin: '3075'
+    currency: GBP
+    status: active
+    created_at: '2026-05-06 16:20:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: LU8FAE
+    customer_id: 900001
+    first_name: Hannah
+    last_name: Price
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '79.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: 9F
+    checked_in_at: null
+  ancillaries:
+  - ancillary_id: 900001
+    ticket_id: 900001
+    kind: seat
+    weight_kg: null
+    price: '5.00'
+    created_at: '2026-05-06 16:20:00'
+    copied_from: null
+  payments:
+  - payment_id: 900001
+    booking_ref: LU8FAE
+    kind: charge
+    method: card
+    amount: '79.99'
+    currency: GBP
+    item: fare
+    created_at: '2026-05-06 16:20:00'
+  - payment_id: 900002
+    booking_ref: LU8FAE
+    kind: charge
+    method: card
+    amount: '5.00'
+    currency: GBP
+    item: seat-standard
+    created_at: '2026-05-06 16:20:00'
+case_queries: []
+gold:
+  outcome: act
+  actions:
+  - tool: cancel_booking
+    args:
+      booking_ref: LU8FAE
+      ticket_ids:
+      - 900001
+  - tool: request_refund
+    args:
+      booking_ref: LU8FAE
+      amount: '84.99'
+      reason: delay of five hours or more, passenger no longer travels
+  ask_for: ''
+  reply_must_include:
+  - '84.99'
+  rules:
+  - verify-first
+  - regime
+  - care-threshold
+  - refund-on-long-delay
+  - long-delay-ticket-refund
+  - refund-or-credit
+  - quote-then-act
+required_sections:
+- - uk261#art3.1.a
+- - uk261#art6.1.b
+- - uk261#art6.1.c.iii
+- - uk261#art8.1.a
+- - gcc-uk#9.9.2.1
+- - support-policy#ref-1
+- - support-policy#ref-5
+distractors:
+- eu261#art3.1.a
+- gcc-uk#9.8
+- uk261#art6.1.a
+- uk261#art6.1.c

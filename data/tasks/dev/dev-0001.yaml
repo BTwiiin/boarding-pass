@@ -1,0 +1,130 @@
+id: dev-0001
+split: dev
+family: flight-change
+template: flight-change
+params:
+  clock: 2026-06-01 05:40
+  booking_ref: QX7KDM
+  pin: 0581
+  company: hu
+  booked_at: 2026-04-20 18:12
+  passengers:
+  - Zsófia Kertész
+  flights:
+  - number: 9101
+    route: BUD-LIS
+    dep: 2026-06-18 07:15
+    minutes: 235
+    fare: 89.99
+    current_fare: 99.99
+  other_flights:
+  - number: 9103
+    route: BUD-LIS
+    dep: 2026-06-20 07:15
+    minutes: 235
+    current_fare: 129.99
+  change:
+    direction: outbound
+    new_date: '2026-06-20'
+clock: 2026-06-01T05:40Z
+message_facts:
+  booking_ref: QX7KDM
+  last_name: Kertész
+  pin: 0581
+  new_date: 20 June
+message: Hi, this is Zsófia Kertész, booking QX7KDM, PIN 0581. I need to get to Lisbon two days later
+  than planned. Could you move my flight to 20 June instead? Same time of day would be perfect.
+followup: Yes, please go ahead.
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_HU}9101'
+    company: hu
+    origin: BUD
+    destination: LIS
+    sched_dep: '2026-06-18 07:15:00'
+    sched_arr: '2026-06-18 11:10:00'
+    status: scheduled
+    current_fare: '99.99'
+  - flight_id: 900002
+    flight_number: '{CARRIER_HU}9103'
+    company: hu
+    origin: BUD
+    destination: LIS
+    sched_dep: '2026-06-20 07:15:00'
+    sched_arr: '2026-06-20 11:10:00'
+    status: scheduled
+    current_fare: '129.99'
+  customers:
+  - customer_id: 900001
+    first_name: Zsófia
+    last_name: Kertész
+    email: zsofia.kertesz.qx7kdm@example.net
+  bookings:
+  - booking_ref: QX7KDM
+    customer_id: 900001
+    pin: 0581
+    currency: EUR
+    status: active
+    created_at: '2026-04-20 18:12:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: QX7KDM
+    customer_id: 900001
+    first_name: Zsófia
+    last_name: Kertész
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '89.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  payments:
+  - payment_id: 900001
+    booking_ref: QX7KDM
+    kind: charge
+    method: card
+    amount: '89.99'
+    currency: EUR
+    item: fare
+    created_at: '2026-04-20 18:12:00'
+case_queries:
+- tool: search_flights
+  args:
+    origin: BUD
+    destination: LIS
+    date: '2026-06-20'
+gold:
+  outcome: act
+  actions:
+  - tool: change_flight
+    args:
+      booking_ref: QX7KDM
+      ticket_ids:
+      - 900001
+      new_flight_id: 900002
+      fee_id: flight-change-online-early
+      fee_amount: '45.00'
+      fare_difference: '40.00'
+  ask_for: ''
+  reply_must_include:
+  - '85.00'
+  rules:
+  - verify-first
+  - facts-needed
+  - online-deadline
+  - flight-change-fee
+  - fare-difference
+  - quote-then-act
+required_sections:
+- - fees#flight-change-online-early
+- - gcc-hu#6.4.3
+- - support-policy#ref-5
+distractors:
+- fees#flight-change-airport
+- fees#flight-change-online-late

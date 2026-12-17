@@ -15,7 +15,7 @@ from boarding_pass.tools.read import Session, safe_eval
 from boarding_pass.tools.signatures import WRITE_TOOLS, Card, parse_card
 from conftest import PIN, REF
 
-CLOCK_SQL = "2026-06-01T10:15Z"
+CLOCK_SQL = "2026-06-01T06:15Z"
 
 
 @pytest.fixture
@@ -109,7 +109,7 @@ def test_search_flights_excludes_departed_cancelled_and_past(session):
     ids = [f["flight_id"] for f in found["flights"]]
     assert 900001 in ids and 900002 not in ids and 900003 not in ids
     same_day = session.call("search_flights", {"origin": "BUD", "destination": "FCO", "date": "2026-06-01"})
-    assert 900004 not in [f["flight_id"] for f in same_day["flights"]]  # departs before the clock
+    assert not {900003, 900004} & {f["flight_id"] for f in same_day["flights"]}  # departed, arrived
     assert found["flights"][0]["current_fare"] == "89.99" and found["flights"][0]["currency"] == "EUR"
 
 

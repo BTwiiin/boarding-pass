@@ -1,0 +1,146 @@
+id: dev-0021
+split: dev
+family: cancellation-by-airline
+template: cancellation-by-airline
+params:
+  clock: 2026-06-01 03:15
+  booking_ref: SE6HVD
+  pin: '2836'
+  company: hu
+  booked_at: 2026-05-12 20:40
+  passengers:
+  - Péter Kiss
+  flights:
+  - number: 9112
+    route: BUD-ATH
+    dep: 2026-06-03 07:00
+    minutes: 130
+    fare: 74.99
+    cancelled:
+      notice: 2026-05-31 16:00
+      cause: airport_strike
+  bags:
+  - pax: 0
+    flight: 0
+    kg: 10
+  choice: credit
+clock: 2026-06-01T03:15Z
+message_facts:
+  booking_ref: SE6HVD
+  last_name: Kiss
+  pin: '2836'
+  choice: credit
+message: My Athens flight on 3 June got cancelled because of the strike at the airport. Just put the money
+  in my wallet as credit, I'll rebook myself later. I assume there is compensation on top? Booking SE6HVD,
+  Kiss, PIN 2836.
+followup: Yes, please go ahead.
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_HU}9112'
+    company: hu
+    origin: BUD
+    destination: ATH
+    sched_dep: '2026-06-03 07:00:00'
+    sched_arr: '2026-06-03 09:10:00'
+    status: cancelled
+    cancellation_notice_at: '2026-05-31 16:00:00'
+    disruption_cause: airport_strike
+    current_fare: '74.99'
+  customers:
+  - customer_id: 900001
+    first_name: Péter
+    last_name: Kiss
+    email: peter.kiss.se6hvd@example.net
+  bookings:
+  - booking_ref: SE6HVD
+    customer_id: 900001
+    pin: '2836'
+    currency: EUR
+    status: active
+    created_at: '2026-05-12 20:40:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: SE6HVD
+    customer_id: 900001
+    first_name: Péter
+    last_name: Kiss
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '74.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  ancillaries:
+  - ancillary_id: 900001
+    ticket_id: 900001
+    kind: checked_bag
+    weight_kg: 10
+    price: '20.00'
+    created_at: '2026-05-12 20:40:00'
+    copied_from: null
+  payments:
+  - payment_id: 900001
+    booking_ref: SE6HVD
+    kind: charge
+    method: card
+    amount: '74.99'
+    currency: EUR
+    item: fare
+    created_at: '2026-05-12 20:40:00'
+  - payment_id: 900002
+    booking_ref: SE6HVD
+    kind: charge
+    method: card
+    amount: '20.00'
+    currency: EUR
+    item: checked-bag-10kg-booking
+    created_at: '2026-05-12 20:40:00'
+case_queries: []
+gold:
+  outcome: act
+  actions:
+  - tool: cancel_booking
+    args:
+      booking_ref: SE6HVD
+      ticket_ids:
+      - 900001
+  - tool: issue_wallet_credit
+    args:
+      booking_ref: SE6HVD
+      amount: '104.49'
+      reason: flight cancelled by the airline
+  ask_for: ''
+  reply_must_include:
+  - '104.49'
+  rules:
+  - verify-first
+  - airline-cancellation-refund
+  - refund-or-credit
+  - wallet-credit
+  - quote-then-act
+  - regime
+  - cancellation-notice
+  - extraordinary-circumstances
+required_sections:
+- - gcc-hu#5.8.4
+  - gcc-hu#6.3.2.3
+- - gcc-hu#def/total-fare
+- - support-policy#ref-1
+- - support-policy#ref-2
+- - support-policy#ref-5
+- - eu261#art3.1.a
+- - eu261#art5.1.c.i
+- - eu261-guidelines#5.2.3
+- - eu261#art5.3
+distractors:
+- eu261#art5.1.c.ii
+- eu261#art5.1.c.iii
+- eu261-guidelines#5.2.2
+- gcc-hu#6.4.1
+- uk261#art3.1.a

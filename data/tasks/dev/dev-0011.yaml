@@ -1,0 +1,93 @@
+id: dev-0011
+split: dev
+family: add-baggage
+template: add-baggage
+params:
+  clock: 2026-06-01 05:30
+  booking_ref: NS4QAP
+  pin: '2273'
+  company: mt
+  booked_at: 2026-05-29 14:50
+  passengers:
+  - Daniel Farrugia
+  flights:
+  - number: 9231
+    route: MLA-BCN
+    dep: 2026-06-01 07:45
+    minutes: 135
+    fare: 64.99
+  bag:
+    kg: 32
+clock: 2026-06-01T05:30Z
+message_facts:
+  booking_ref: NS4QAP
+  last_name: Farrugia
+  pin: '2273'
+  weight: 32 kg
+message: 'Urgent: I fly to Barcelona this morning and forgot to add my suitcase. Please add a 32 kg bag
+  to NS4QAP (Farrugia, PIN 2273).'
+followup: null
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_MT}9231'
+    company: mt
+    origin: MLA
+    destination: BCN
+    sched_dep: '2026-06-01 07:45:00'
+    sched_arr: '2026-06-01 10:00:00'
+    status: scheduled
+    current_fare: '64.99'
+  customers:
+  - customer_id: 900001
+    first_name: Daniel
+    last_name: Farrugia
+    email: daniel.farrugia.ns4qap@example.net
+  bookings:
+  - booking_ref: NS4QAP
+    customer_id: 900001
+    pin: '2273'
+    currency: EUR
+    status: active
+    created_at: '2026-05-29 14:50:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: NS4QAP
+    customer_id: 900001
+    first_name: Daniel
+    last_name: Farrugia
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '64.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  payments:
+  - payment_id: 900001
+    booking_ref: NS4QAP
+    kind: charge
+    method: card
+    amount: '64.99'
+    currency: EUR
+    item: fare
+    created_at: '2026-05-29 14:50:00'
+case_queries: []
+gold:
+  outcome: redirect
+  actions: []
+  ask_for: 'past the online deadline: only at the airport'
+  reply_must_include:
+  - airport
+  rules:
+  - verify-first
+  - facts-needed
+  - online-deadline
+required_sections:
+- - fees#deadline-add-bag-online
+- - support-policy#chan-2
+distractors: []

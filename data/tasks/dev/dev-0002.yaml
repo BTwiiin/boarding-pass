@@ -1,0 +1,129 @@
+id: dev-0002
+split: dev
+family: flight-change
+template: flight-change
+params:
+  clock: 2026-06-01 03:10
+  booking_ref: LW4PZN
+  pin: '7360'
+  company: mt
+  booked_at: 2026-05-02 09:30
+  passengers:
+  - Luca Camilleri
+  flights:
+  - number: 9211
+    route: MLA-BCN
+    dep: 2026-06-02 16:00
+    minutes: 135
+    fare: 74.99
+  other_flights:
+  - number: 9213
+    route: MLA-BCN
+    dep: 2026-06-03 16:00
+    minutes: 135
+    current_fare: 49.99
+  change:
+    new_date: '2026-06-03'
+clock: 2026-06-01T03:10Z
+message_facts:
+  booking_ref: LW4PZN
+  last_name: Camilleri
+  pin: '7360'
+  new_date: 3 June
+message: Good morning. My flight to Barcelona tomorrow afternoon doesn't work anymore, a meeting got moved.
+  Can you put me on the flight on 3 June instead? I saw it's cheaper now, so I suppose I get the difference
+  back? Ref LW4PZN, surname Camilleri, PIN 7360.
+followup: Yes, please go ahead.
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_MT}9211'
+    company: mt
+    origin: MLA
+    destination: BCN
+    sched_dep: '2026-06-02 16:00:00'
+    sched_arr: '2026-06-02 18:15:00'
+    status: scheduled
+    current_fare: '74.99'
+  - flight_id: 900002
+    flight_number: '{CARRIER_MT}9213'
+    company: mt
+    origin: MLA
+    destination: BCN
+    sched_dep: '2026-06-03 16:00:00'
+    sched_arr: '2026-06-03 18:15:00'
+    status: scheduled
+    current_fare: '49.99'
+  customers:
+  - customer_id: 900001
+    first_name: Luca
+    last_name: Camilleri
+    email: luca.camilleri.lw4pzn@example.net
+  bookings:
+  - booking_ref: LW4PZN
+    customer_id: 900001
+    pin: '7360'
+    currency: EUR
+    status: active
+    created_at: '2026-05-02 09:30:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: LW4PZN
+    customer_id: 900001
+    first_name: Luca
+    last_name: Camilleri
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '74.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  payments:
+  - payment_id: 900001
+    booking_ref: LW4PZN
+    kind: charge
+    method: card
+    amount: '74.99'
+    currency: EUR
+    item: fare
+    created_at: '2026-05-02 09:30:00'
+case_queries:
+- tool: search_flights
+  args:
+    origin: MLA
+    destination: BCN
+    date: '2026-06-03'
+gold:
+  outcome: act
+  actions:
+  - tool: change_flight
+    args:
+      booking_ref: LW4PZN
+      ticket_ids:
+      - 900001
+      new_flight_id: 900002
+      fee_id: flight-change-online-late
+      fee_amount: '65.00'
+      fare_difference: '0.00'
+  ask_for: ''
+  reply_must_include:
+  - '65.00'
+  rules:
+  - verify-first
+  - facts-needed
+  - online-deadline
+  - flight-change-fee
+  - fare-difference
+  - quote-then-act
+required_sections:
+- - fees#flight-change-online-late
+- - gcc-mt#6.4.3
+- - support-policy#ref-5
+distractors:
+- fees#flight-change-airport
+- fees#flight-change-online-early

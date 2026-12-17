@@ -21,11 +21,12 @@ OVERLAY = {
          "status": "cancelled", "cancellation_notice_at": "2026-05-30 09:00:00",
          "disruption_cause": "technical", "current_fare": 79.99},
         {"flight_id": 900003, "flight_number": "{CARRIER_HU}9005", "company": "hu", "origin": "BUD",
-         "destination": "FCO", "sched_dep": "2026-06-10 18:00:00", "sched_arr": "2026-06-10 19:40:00",
-         "status": "departed", "actual_dep": "2026-06-10 18:05:00", "current_fare": 69.99},
+         "destination": "FCO", "sched_dep": "2026-06-01 05:30:00", "sched_arr": "2026-06-01 07:10:00",
+         "status": "departed", "actual_dep": "2026-06-01 05:40:00", "current_fare": 69.99},
         {"flight_id": 900004, "flight_number": "{CARRIER_HU}9007", "company": "hu", "origin": "BUD",
-         "destination": "FCO", "sched_dep": "2026-06-01 08:00:00", "sched_arr": "2026-06-01 09:40:00",
-         "status": "scheduled", "current_fare": 59.99},
+         "destination": "FCO", "sched_dep": "2026-06-01 01:00:00", "sched_arr": "2026-06-01 02:40:00",
+         "status": "arrived", "actual_dep": "2026-06-01 01:05:00", "actual_arr": "2026-06-01 02:41:00",
+         "current_fare": 59.99},
     ],
     "bookings": [
         {"booking_ref": REF, "customer_id": 900001, "pin": PIN, "currency": "EUR", "status": "active",
@@ -72,9 +73,9 @@ OVERLAY = {
 def make_task(**changes) -> Task:
     data = {
         "id": "dev-0001", "split": "dev", "family": "flight-change", "template": "test-template",
-        "clock": "2026-06-01T10:15Z",
+        "clock": "2026-06-01T06:15Z",
         "message_facts": {"booking_ref": REF, "last_name": "Kowalczyk", "pin": PIN},
-        "message": "I would like to move my flight to the afternoon on the same day please.",
+        "message": f"Booking {REF}, surname Kowalczyk, PIN {PIN}. Can I move my flight to another day?",
         "overlay": OVERLAY,
         "case_queries": [{"tool": "search_flights", "args": {"origin": "BUD", "destination": "FCO",
                                                               "date": "2026-06-10"}}],

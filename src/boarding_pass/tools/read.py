@@ -27,6 +27,16 @@ EARTH_RADIUS_KM = 6371.0
 MAX_EXPRESSION = 500
 
 
+def great_circle_km(lat1: float, lon1: float, lat2: float, lon2: float) -> int:
+    """Great-circle distance (haversine, R = 6371.0 km), rounded half up to whole km. get_distance
+    and the grader-side Case both use this one function."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = p2 - p1, math.radians(lon2 - lon1)
+    h = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    km = 2 * EARTH_RADIUS_KM * math.asin(math.sqrt(h))
+    return int(Decimal(repr(km)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
 def iso(value: datetime | date | None) -> str | None:
     """2026-06-11T06:30Z (seconds only when not zero); dates as 2026-06-11."""
     if value is None:
@@ -243,11 +253,7 @@ class Session:
         if missing:
             return {"error": f"unknown airport code(s): {', '.join(missing)}"}
         a, b = found[codes[0]], found[codes[1]]
-        p1, p2 = math.radians(a["lat"]), math.radians(b["lat"])
-        dp, dl = p2 - p1, math.radians(b["lon"] - a["lon"])
-        h = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
-        km = 2 * EARTH_RADIUS_KM * math.asin(math.sqrt(h))
-        whole = int(Decimal(repr(km)).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+        whole = great_circle_km(a["lat"], a["lon"], b["lat"], b["lon"])
         return {"origin": codes[0], "destination": codes[1], "distance_km": whole,
                 "method": "great circle (haversine, R = 6371.0 km)"}
 

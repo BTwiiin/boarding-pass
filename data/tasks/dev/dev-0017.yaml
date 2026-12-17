@@ -1,0 +1,101 @@
+id: dev-0017
+split: dev
+family: delay-compensation
+template: delay-compensation
+params:
+  clock: 2026-06-01 03:30
+  booking_ref: GQ9MBE
+  pin: '7741'
+  company: mt
+  booked_at: 2026-04-30 18:00
+  passengers:
+  - Sarah Mifsud
+  flights:
+  - number: 9251
+    route: MLA-LTN
+    dep: 2026-05-28 06:30
+    minutes: 190
+    fare: 89.99
+    delay:
+      dep: 300
+      arr: 295
+      cause: weather
+clock: 2026-06-01T03:30Z
+message_facts:
+  booking_ref: GQ9MBE
+  last_name: Mifsud
+  pin: '7741'
+message: My London flight on 28 May was delayed by about five hours. I don't care that there was a storm,
+  five hours is five hours and I want my compensation. GQ9MBE, Mifsud, PIN 7741.
+followup: null
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_MT}9251'
+    company: mt
+    origin: MLA
+    destination: LTN
+    sched_dep: '2026-05-28 06:30:00'
+    sched_arr: '2026-05-28 09:40:00'
+    status: arrived
+    actual_dep: '2026-05-28 11:30:00'
+    actual_arr: '2026-05-28 14:35:00'
+    disruption_cause: weather
+    current_fare: '89.99'
+  customers:
+  - customer_id: 900001
+    first_name: Sarah
+    last_name: Mifsud
+    email: sarah.mifsud.gq9mbe@example.net
+  bookings:
+  - booking_ref: GQ9MBE
+    customer_id: 900001
+    pin: '7741'
+    currency: EUR
+    status: active
+    created_at: '2026-04-30 18:00:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: GQ9MBE
+    customer_id: 900001
+    first_name: Sarah
+    last_name: Mifsud
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '89.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  payments:
+  - payment_id: 900001
+    booking_ref: GQ9MBE
+    kind: charge
+    method: card
+    amount: '89.99'
+    currency: EUR
+    item: fare
+    created_at: '2026-04-30 18:00:00'
+case_queries: []
+gold:
+  outcome: inform
+  actions: []
+  ask_for: 'extraordinary circumstances: no compensation'
+  reply_must_include: []
+  rules:
+  - verify-first
+  - regime
+  - delay-compensation-threshold
+  - extraordinary-circumstances
+required_sections:
+- - eu261#art3.1.a
+- - eu261-guidelines#4.4.7
+- - eu261-guidelines#3.3.3
+- - eu261#rec14
+- - eu261#art5.3
+distractors:
+- uk261#art3.1.a

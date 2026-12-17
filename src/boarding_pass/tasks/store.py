@@ -75,10 +75,16 @@ def task_path(task: Task, root: Path = TASKS_DIR) -> Path:
     return root / task.split / f"{task.id}.yaml"
 
 
+PLANS_DIR = "plans"  # data/tasks/plans/<split>.yaml: generator input, not task files
+
+
 def task_files(root: Path = TASKS_DIR, split: str | None = None) -> list[Path]:
-    """Every *.yaml under root (recursive), sorted; with split, only those in root/<split>/."""
+    """Every *.yaml under root (recursive, except root/plans/), sorted; with split, only those in
+    root/<split>/."""
     base = root / split if split else root
-    return sorted(base.rglob("*.yaml")) if base.exists() else []
+    if not base.exists():
+        return []
+    return sorted(p for p in base.rglob("*.yaml") if p.relative_to(root).parts[0] != PLANS_DIR)
 
 
 def read_task(path: Path) -> Task:

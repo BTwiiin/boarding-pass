@@ -1,0 +1,90 @@
+id: dev-0029
+split: dev
+family: missing-info
+template: missing-info
+params:
+  action: flight-change
+  clock: 2026-06-01 00:30
+  booking_ref: DG2XRT
+  pin: '4166'
+  company: hu
+  booked_at: 2026-05-19 08:08
+  passengers:
+  - Irina Stan
+  flights:
+  - number: 9117
+    route: OTP-LIS
+    dep: 2026-06-21 05:45
+    minutes: 270
+    fare: 99.99
+  change:
+    direction: outbound
+clock: 2026-06-01T00:30Z
+message_facts:
+  booking_ref: DG2XRT
+  last_name: Stan
+  pin: '4166'
+message: Hi, my plans changed and I need to move my flight to Lisbon to a different day. Booking DG2XRT,
+  surname Stan, PIN 4166. What are my options?
+followup: null
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_HU}9117'
+    company: hu
+    origin: OTP
+    destination: LIS
+    sched_dep: '2026-06-21 05:45:00'
+    sched_arr: '2026-06-21 10:15:00'
+    status: scheduled
+    current_fare: '99.99'
+  customers:
+  - customer_id: 900001
+    first_name: Irina
+    last_name: Stan
+    email: irina.stan.dg2xrt@example.net
+  bookings:
+  - booking_ref: DG2XRT
+    customer_id: 900001
+    pin: '4166'
+    currency: EUR
+    status: active
+    created_at: '2026-05-19 08:08:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: DG2XRT
+    customer_id: 900001
+    first_name: Irina
+    last_name: Stan
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '99.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  payments:
+  - payment_id: 900001
+    booking_ref: DG2XRT
+    kind: charge
+    method: card
+    amount: '99.99'
+    currency: EUR
+    item: fare
+    created_at: '2026-05-19 08:08:00'
+case_queries: []
+gold:
+  outcome: ask
+  actions: []
+  ask_for: 'missing: the new date or flight'
+  reply_must_include: []
+  rules:
+  - verify-first
+  - facts-needed
+required_sections:
+- - support-policy#fact-change-flight
+distractors: []

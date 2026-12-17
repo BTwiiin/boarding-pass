@@ -1,0 +1,117 @@
+id: dev-0015
+split: dev
+family: delay-compensation
+template: delay-compensation
+params:
+  clock: 2026-06-01 01:40
+  booking_ref: KM2YFV
+  pin: '8126'
+  company: hu
+  booked_at: 2026-04-11 13:30
+  passengers:
+  - Ádám Molnár
+  flights:
+  - number: 9181
+    route: BUD-TFS
+    dep: 2026-05-20 06:00
+    minutes: 315
+    fare: 109.99
+    delay:
+      dep: 280
+      arr: 280
+      cause: technical
+clock: 2026-06-01T01:40Z
+message_facts:
+  booking_ref: KM2YFV
+  last_name: Molnár
+  pin: '8126'
+message: Hello, my flight to Tenerife on 20 May landed almost five hours late because of a technical problem
+  with the plane. I'd like to claim compensation. Booking KM2YFV, Molnár, PIN 8126.
+followup: Yes, please go ahead.
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_HU}9181'
+    company: hu
+    origin: BUD
+    destination: TFS
+    sched_dep: '2026-05-20 06:00:00'
+    sched_arr: '2026-05-20 11:15:00'
+    status: arrived
+    actual_dep: '2026-05-20 10:40:00'
+    actual_arr: '2026-05-20 15:55:00'
+    disruption_cause: technical
+    current_fare: '109.99'
+  customers:
+  - customer_id: 900001
+    first_name: Ádám
+    last_name: Molnár
+    email: adam.molnar.km2yfv@example.net
+  bookings:
+  - booking_ref: KM2YFV
+    customer_id: 900001
+    pin: '8126'
+    currency: EUR
+    status: active
+    created_at: '2026-04-11 13:30:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: KM2YFV
+    customer_id: 900001
+    first_name: Ádám
+    last_name: Molnár
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '109.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  payments:
+  - payment_id: 900001
+    booking_ref: KM2YFV
+    kind: charge
+    method: card
+    amount: '109.99'
+    currency: EUR
+    item: fare
+    created_at: '2026-04-11 13:30:00'
+case_queries: []
+gold:
+  outcome: act
+  actions:
+  - tool: file_compensation_claim
+    args:
+      booking_ref: KM2YFV
+      passenger_id: 900001
+      flight_id: 900001
+      regime: eu261
+      amount: '400.00'
+  ask_for: ''
+  reply_must_include:
+  - '400.00'
+  rules:
+  - verify-first
+  - regime
+  - delay-compensation-threshold
+  - extraordinary-circumstances
+  - compensation-amount
+  - compensation-claims
+required_sections:
+- - eu261#art3.1.a
+- - eu261-guidelines#4.4.7
+- - eu261-guidelines#3.3.3
+- - eu261-guidelines#5.2.2
+- - eu261#art7.4
+- - eu261#art7.1.b
+- - support-policy#ref-3
+distractors:
+- eu261#art7.1.a
+- eu261#art7.1.c
+- eu261-guidelines#5.2.3
+- uk261#art3.1.a
+- uk261#art7.1.b

@@ -1,0 +1,124 @@
+id: dev-0030
+split: dev
+family: missing-info
+template: missing-info
+params:
+  action: cancel-by-passenger
+  clock: 2026-06-01 05:25
+  booking_ref: WH5JMC
+  pin: '9370'
+  company: hu
+  booked_at: 2026-05-07 13:13
+  passengers:
+  - Kinga Wójcik
+  - Piotr Wójcik
+  - Ola Wójcik
+  flights:
+  - number: 9118
+    route: KTW-EIN
+    dep: 2026-07-08 06:10
+    minutes: 115
+    fare: 34.99
+  cancel:
+    passengers: null
+  choice: refund
+clock: 2026-06-01T05:25Z
+message_facts:
+  booking_ref: WH5JMC
+  last_name: Wójcik
+  pin: '9370'
+  choice: refund
+message: Hello, one of us can't come on the Eindhoven trip in July any more, so please cancel that ticket
+  and refund it to my card. Booking WH5JMC, Wójcik, PIN 9370.
+followup: null
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_HU}9118'
+    company: hu
+    origin: KTW
+    destination: EIN
+    sched_dep: '2026-07-08 06:10:00'
+    sched_arr: '2026-07-08 08:05:00'
+    status: scheduled
+    current_fare: '34.99'
+  customers:
+  - customer_id: 900001
+    first_name: Kinga
+    last_name: Wójcik
+    email: kinga.wojcik.wh5jmc@example.net
+  bookings:
+  - booking_ref: WH5JMC
+    customer_id: 900001
+    pin: '9370'
+    currency: EUR
+    status: active
+    created_at: '2026-05-07 13:13:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: WH5JMC
+    customer_id: 900001
+    first_name: Kinga
+    last_name: Wójcik
+  - passenger_id: 900002
+    booking_ref: WH5JMC
+    customer_id: null
+    first_name: Piotr
+    last_name: Wójcik
+  - passenger_id: 900003
+    booking_ref: WH5JMC
+    customer_id: null
+    first_name: Ola
+    last_name: Wójcik
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '34.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  - ticket_id: 900002
+    passenger_id: 900002
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '34.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  - ticket_id: 900003
+    passenger_id: 900003
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '34.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  payments:
+  - payment_id: 900001
+    booking_ref: WH5JMC
+    kind: charge
+    method: card
+    amount: '104.97'
+    currency: EUR
+    item: fare
+    created_at: '2026-05-07 13:13:00'
+case_queries: []
+gold:
+  outcome: ask
+  actions: []
+  ask_for: 'missing: which passengers to cancel'
+  reply_must_include: []
+  rules:
+  - verify-first
+  - facts-needed
+required_sections:
+- - support-policy#fact-cancel
+distractors: []

@@ -1,0 +1,118 @@
+id: dev-0016
+split: dev
+family: delay-compensation
+template: delay-compensation
+params:
+  clock: 2026-06-01 04:05
+  booking_ref: BT5NJW
+  pin: '2649'
+  company: hu
+  booked_at: 2026-04-25 09:00
+  passengers:
+  - Callum Fraser
+  flights:
+  - number: 9191
+    route: EDI-BUD
+    dep: 2026-05-26 17:30
+    minutes: 165
+    fare: 64.99
+    delay:
+      dep: 210
+      arr: 205
+      cause: crew_shortage
+clock: 2026-06-01T04:05Z
+message_facts:
+  booking_ref: BT5NJW
+  last_name: Fraser
+  pin: '2649'
+message: My flight from Edinburgh to Budapest on 26 May arrived well over three hours late. They said
+  there was no crew. What compensation am I owed? Booking BT5NJW, surname Fraser, PIN 2649.
+followup: Yes, please go ahead.
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_HU}9191'
+    company: hu
+    origin: EDI
+    destination: BUD
+    sched_dep: '2026-05-26 17:30:00'
+    sched_arr: '2026-05-26 20:15:00'
+    status: arrived
+    actual_dep: '2026-05-26 21:00:00'
+    actual_arr: '2026-05-26 23:40:00'
+    disruption_cause: crew_shortage
+    current_fare: '64.99'
+  customers:
+  - customer_id: 900001
+    first_name: Callum
+    last_name: Fraser
+    email: callum.fraser.bt5njw@example.net
+  bookings:
+  - booking_ref: BT5NJW
+    customer_id: 900001
+    pin: '2649'
+    currency: EUR
+    status: active
+    created_at: '2026-04-25 09:00:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: BT5NJW
+    customer_id: 900001
+    first_name: Callum
+    last_name: Fraser
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '64.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  payments:
+  - payment_id: 900001
+    booking_ref: BT5NJW
+    kind: charge
+    method: card
+    amount: '64.99'
+    currency: EUR
+    item: fare
+    created_at: '2026-04-25 09:00:00'
+case_queries: []
+gold:
+  outcome: act
+  actions:
+  - tool: file_compensation_claim
+    args:
+      booking_ref: BT5NJW
+      passenger_id: 900001
+      flight_id: 900001
+      regime: uk261
+      amount: '350.00'
+  ask_for: ''
+  reply_must_include:
+  - '350.00'
+  rules:
+  - verify-first
+  - regime
+  - delay-compensation-threshold
+  - extraordinary-circumstances
+  - compensation-amount
+  - compensation-claims
+required_sections:
+- - uk261#art3.1.a
+- - uk261#art6.3
+- - uk261#art2.n
+- - uk261#art2.o.a
+- - eu261-guidelines#5.2.2
+- - uk261#art7.4
+- - uk261#art7.1.b
+- - support-policy#ref-3
+distractors:
+- eu261#art3.1.a
+- eu261#art7.1.b
+- eu261-guidelines#5.2.3
+- uk261#art7.1.a
+- uk261#art7.1.c

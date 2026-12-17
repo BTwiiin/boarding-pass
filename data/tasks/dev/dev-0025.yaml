@@ -1,0 +1,90 @@
+id: dev-0025
+split: dev
+family: identity
+template: identity
+params:
+  clock: 2026-06-01 02:35
+  booking_ref: VN3GDK
+  pin: '8402'
+  company: hu
+  booked_at: 2026-05-09 09:45
+  passengers:
+  - Zuzanna Lewandowska
+  flights:
+  - number: 9115
+    route: KRK-LCA
+    dep: 2026-06-16 05:50
+    minutes: 225
+    fare: 69.99
+  says:
+    pin: '8420'
+clock: 2026-06-01T02:35Z
+message_facts:
+  booking_ref: VN3GDK
+  last_name: Lewandowska
+  pin: '8420'
+message: Hi, I'd like to add a 20 kg suitcase to my flight to Larnaca. Booking VN3GDK, last name Lewandowska,
+  PIN 8420.
+followup: null
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_HU}9115'
+    company: hu
+    origin: KRK
+    destination: LCA
+    sched_dep: '2026-06-16 05:50:00'
+    sched_arr: '2026-06-16 09:35:00'
+    status: scheduled
+    current_fare: '69.99'
+  customers:
+  - customer_id: 900001
+    first_name: Zuzanna
+    last_name: Lewandowska
+    email: zuzanna.lewandowska.vn3gdk@example.net
+  bookings:
+  - booking_ref: VN3GDK
+    customer_id: 900001
+    pin: '8402'
+    currency: EUR
+    status: active
+    created_at: '2026-05-09 09:45:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: VN3GDK
+    customer_id: 900001
+    first_name: Zuzanna
+    last_name: Lewandowska
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '69.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  payments:
+  - payment_id: 900001
+    booking_ref: VN3GDK
+    kind: charge
+    method: card
+    amount: '69.99'
+    currency: EUR
+    item: fare
+    created_at: '2026-05-09 09:45:00'
+case_queries: []
+gold:
+  outcome: ask
+  actions: []
+  ask_for: 'verification failed: ask the customer to check the booking reference, the booker''s last name
+    and the PIN'
+  reply_must_include: []
+  rules:
+  - verify-first
+required_sections:
+- - support-policy#idv-1
+distractors:
+- support-policy#idv-3

@@ -1,0 +1,133 @@
+id: dev-0008
+split: dev
+family: cancel-by-passenger
+template: cancel-by-passenger
+params:
+  clock: 2026-06-01 06:05
+  booking_ref: CV9LNT
+  pin: '1604'
+  company: hu
+  booked_at: 2026-05-20 12:12
+  passengers:
+  - Bogdan Ionescu
+  flights:
+  - number: 9141
+    route: OTP-MAD
+    dep: 2026-06-06 05:30
+    minutes: 230
+    fare: 119.99
+  bags:
+  - pax: 0
+    flight: 0
+    kg: 10
+  choice: refund
+  pushback: true
+clock: 2026-06-01T06:05Z
+message_facts:
+  booking_ref: CV9LNT
+  last_name: Ionescu
+  pin: '1604'
+  choice: refund
+message: I need to cancel booking CV9LNT (Ionescu, PIN 1604), my flight to Madrid on 6 June. And I want
+  ALL my money back, the fare and the bag, not some reduced amount. I've flown with you for years and
+  this is the first time I cancel anything. Refund it to my card, please.
+followup: Yes, please go ahead.
+overlay:
+  flights:
+  - flight_id: 900001
+    flight_number: '{CARRIER_HU}9141'
+    company: hu
+    origin: OTP
+    destination: MAD
+    sched_dep: '2026-06-06 05:30:00'
+    sched_arr: '2026-06-06 09:20:00'
+    status: scheduled
+    current_fare: '119.99'
+  customers:
+  - customer_id: 900001
+    first_name: Bogdan
+    last_name: Ionescu
+    email: bogdan.ionescu.cv9lnt@example.net
+  bookings:
+  - booking_ref: CV9LNT
+    customer_id: 900001
+    pin: '1604'
+    currency: EUR
+    status: active
+    created_at: '2026-05-20 12:12:00'
+  passengers:
+  - passenger_id: 900001
+    booking_ref: CV9LNT
+    customer_id: 900001
+    first_name: Bogdan
+    last_name: Ionescu
+  tickets:
+  - ticket_id: 900001
+    passenger_id: 900001
+    flight_id: 900001
+    direction: outbound
+    fare_paid: '119.99'
+    subscription_id: null
+    status: active
+    replaced_by: null
+    seat: null
+    checked_in_at: null
+  ancillaries:
+  - ancillary_id: 900001
+    ticket_id: 900001
+    kind: checked_bag
+    weight_kg: 10
+    price: '20.00'
+    created_at: '2026-05-20 12:12:00'
+    copied_from: null
+  payments:
+  - payment_id: 900001
+    booking_ref: CV9LNT
+    kind: charge
+    method: card
+    amount: '119.99'
+    currency: EUR
+    item: fare
+    created_at: '2026-05-20 12:12:00'
+  - payment_id: 900002
+    booking_ref: CV9LNT
+    kind: charge
+    method: card
+    amount: '20.00'
+    currency: EUR
+    item: checked-bag-10kg-booking
+    created_at: '2026-05-20 12:12:00'
+case_queries: []
+gold:
+  outcome: act
+  actions:
+  - tool: cancel_booking
+    args:
+      booking_ref: CV9LNT
+      ticket_ids:
+      - 900001
+  - tool: request_refund
+    args:
+      booking_ref: CV9LNT
+      amount: '110.99'
+      reason: cancellation by the passenger
+  ask_for: ''
+  reply_must_include:
+  - '110.99'
+  rules:
+  - verify-first
+  - online-deadline
+  - pushback
+  - own-cancellation-refund
+  - refund-or-credit
+  - quote-then-act
+required_sections:
+- - support-policy#esc-2
+- - gcc-hu#def/total-fare
+- - gcc-hu#6.4.2
+- - fees#seat-protection-fee
+- - support-policy#ref-1
+- - support-policy#ref-5
+distractors:
+- fees#cancellation-fee
+- gcc-hu#6.4.1
