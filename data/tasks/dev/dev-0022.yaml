@@ -110,6 +110,7 @@ gold:
   - airline-cancellation-refund
   - refund-or-credit
   - quote-then-act
+  - cancel-with-refund
   - regime
   - cancellation-notice
   - extraordinary-circumstances
@@ -121,6 +122,7 @@ required_sections:
 - - gcc-hu#def/total-fare
 - - support-policy#ref-1
 - - support-policy#ref-5
+- - support-policy#ref-6
 - - uk261#art3.1.a
 - - uk261#art5.1.c.i
 - - uk261#art2.o.a

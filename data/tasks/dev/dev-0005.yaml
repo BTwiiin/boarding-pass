@@ -178,6 +178,7 @@ gold:
   - verify-first
   - online-deadline
   - own-cancellation-refund
+  - cancel-with-refund
   - refund-or-credit
   - quote-then-act
 required_sections:
@@ -185,6 +186,7 @@ required_sections:
 - - gcc-hu#6.4.1
 - - fees#cancellation-fee
 - - gcc-hu#9.8
+- - support-policy#ref-6
 - - support-policy#ref-1
 - - support-policy#ref-5
 distractors:

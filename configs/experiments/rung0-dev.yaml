@@ -1,7 +1,7 @@
 # Rung 0: closed book on the dev split (fee sheet and support policy in the prompt, no retrieval).
 name: rung0-dev
 rung: 0
-model: local-mlx  # a file in configs/models/
+model: qwen3.6-35b-a3b  # a file in configs/models/ (thinking off)
 prompt: prompts/rung0.md
 split: dev
 trials: 3

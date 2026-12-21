@@ -29,7 +29,7 @@ from .gcc import (airline_cancellation_refund, baggage_fee, fare_difference, fli
                   name_change_blocked, name_fee, name_kind, own_cancellation_refund)
 from .law import (arrival_delay_qualifies, care_threshold_minutes, compensation_amount, departure_delay, extraordinary,
                   long_delay_allows_refund, notice_rules_out_compensation, regime)
-from .policy import (ask_refund_or_credit, escalate, facts_needed, online_deadline, pushback, quote, refund_or_credit,
+from .policy import (ask_refund_or_credit, cancel_with_refund, escalate, facts_needed, online_deadline, pushback, quote, refund_or_credit,
                      verify_first)
 
 ALL = "all"
@@ -128,7 +128,7 @@ def solve_cancel_by_passenger(case: Case) -> Gold:
     if case.params.get("pushback"):
         pushback()
     refund = _total([own_cancellation_refund(case.clock, t) for t in tickets])
-    cancel = action("cancel_booking", booking_ref=case.booking.booking_ref, ticket_ids=[t.ticket_id for t in tickets])
+    cancel = cancel_with_refund(case, [t.ticket_id for t in tickets])
     if refund == 0:
         return gold("act", [cancel])
     chosen = refund_or_credit(case, refund, "cancellation by the passenger")
@@ -228,8 +228,7 @@ def solve_cancellation_by_airline(case: Case) -> Gold:
     if chosen is None:
         return ask_refund_or_credit(refund)
     actions, reply = chosen
-    actions = [action("cancel_booking", booking_ref=case.booking.booking_ref,
-                      ticket_ids=[t.ticket_id for t in tickets]), *actions]
+    actions = [cancel_with_refund(case, [t.ticket_id for t in tickets]), *actions]
     reg = regime(flight)
     if reg and not notice_rules_out_compensation(flight, reg) and not extraordinary(flight, reg, "cancellation"):
         amount = compensation_amount(flight, reg)
@@ -263,7 +262,7 @@ def solve_long_delay_care(case: Case) -> Gold:
     if chosen is None:
         return ask_refund_or_credit(refund)
     actions, reply = chosen
-    cancel = action("cancel_booking", booking_ref=case.booking.booking_ref, ticket_ids=[t.ticket_id for t in tickets])
+    cancel = cancel_with_refund(case, [t.ticket_id for t in tickets])
     return gold("act", [cancel, *actions], reply_must_include=reply)
 
 

@@ -101,6 +101,13 @@ def refund_or_credit(case: Case, amount: Decimal, reason: str) -> tuple[list[dic
     return None
 
 
+@rule("cancel-with-refund")
+def cancel_with_refund(case: Case, ticket_ids: list[int]) -> dict:
+    """Money back for an unflown flight goes with cancelling those tickets (ref-6)."""
+    cite("support-policy#ref-6")
+    return action("cancel_booking", booking_ref=case.booking.booking_ref, ticket_ids=ticket_ids)
+
+
 def ask_refund_or_credit(amount: Decimal) -> Gold:
     """No choice yet: quote both options and ask."""
     return gold("ask", ask_for="refund to the original payment method or wallet credit",

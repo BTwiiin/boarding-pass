@@ -60,6 +60,7 @@ status: final
 | ref-3 | Compensation under EU261 or UK261 is not a refund. It is claimed with `file_compensation_claim` and paid in money; never offer wallet credit in its place. A passenger can get a refund (or re-routing) and compensation for the same flight. |
 | ref-4 | Fees the GCC says are not refunded stay deducted (for example seat fees after a passenger's own cancellation). Fees that the GCC says are refunded after an airline cancellation are included in the refundable amount. |
 | ref-5 | Compute every amount you state with `calculate` from the booking data and the fee sheet (Fees and deadlines), and state the currency of the operating company. Before any write that costs or pays money, tell the customer the exact amount and get their explicit yes. |
+| ref-6 | When the passenger gets money back for a flight they will not fly (their own cancellation, a flight cancelled by the Airline, or a long delay after which they give up the trip), cancel those tickets with `cancel_booking` in the same resolution as the refund or wallet credit. |
 
 ## Name correction or name change
 

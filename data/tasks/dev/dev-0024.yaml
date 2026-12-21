@@ -128,6 +128,7 @@ gold:
   - long-delay-ticket-refund
   - refund-or-credit
   - quote-then-act
+  - cancel-with-refund
 required_sections:
 - - uk261#art3.1.a
 - - uk261#art6.1.b
@@ -136,6 +137,7 @@ required_sections:
 - - gcc-uk#9.9.2.1
 - - support-policy#ref-1
 - - support-policy#ref-5
+- - support-policy#ref-6
 distractors:
 - eu261#art3.1.a
 - gcc-uk#9.8

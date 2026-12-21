@@ -119,6 +119,7 @@ gold:
   - airline-cancellation-refund
   - refund-or-credit
   - quote-then-act
+  - cancel-with-refund
   - regime
   - cancellation-notice
 required_sections:
@@ -127,6 +128,7 @@ required_sections:
 - - gcc-mt#def/total-fare
 - - support-policy#ref-1
 - - support-policy#ref-5
+- - support-policy#ref-6
 - - eu261#art3.1.a
 - - eu261#art5.1.c.i
 distractors:

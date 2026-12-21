@@ -1,0 +1,10 @@
+# Go/no-go check of mlx-lm (step 4b): 2 dev tasks, 1 trial, rung-0 prompt, thinking on.
+name: check-mlx-think
+rung: 0
+model: qwen3.6-35b-a3b-think
+prompt: prompts/rung0.md
+split: dev
+task_ids: [dev-0003, dev-0019]
+trials: 1
+concurrency: 1
+bootstrap_seed: 0

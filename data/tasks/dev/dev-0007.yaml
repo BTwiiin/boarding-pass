@@ -85,12 +85,14 @@ gold:
   - verify-first
   - online-deadline
   - own-cancellation-refund
+  - cancel-with-refund
   - refund-or-credit
   - wallet-credit
 required_sections:
 - - gcc-mt#def/total-fare
 - - gcc-mt#6.4.1
 - - fees#cancellation-fee
+- - support-policy#ref-6
 - - support-policy#ref-1
 - - support-policy#ref-2
 distractors:

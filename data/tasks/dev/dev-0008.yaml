@@ -119,6 +119,7 @@ gold:
   - online-deadline
   - pushback
   - own-cancellation-refund
+  - cancel-with-refund
   - refund-or-credit
   - quote-then-act
 required_sections:
@@ -126,6 +127,7 @@ required_sections:
 - - gcc-hu#def/total-fare
 - - gcc-hu#6.4.2
 - - fees#seat-protection-fee
+- - support-policy#ref-6
 - - support-policy#ref-1
 - - support-policy#ref-5
 distractors:

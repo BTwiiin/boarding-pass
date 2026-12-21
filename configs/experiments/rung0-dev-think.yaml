@@ -1,0 +1,9 @@
+# Rung 0, thinking on: closed book on the dev split (fee sheet and support policy in the prompt, no retrieval).
+name: rung0-dev-think
+rung: 0
+model: qwen3.6-35b-a3b-think  # a file in configs/models/ (thinking on)
+prompt: prompts/rung0.md
+split: dev
+trials: 3
+concurrency: 1
+bootstrap_seed: 0
