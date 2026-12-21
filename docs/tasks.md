@@ -39,6 +39,7 @@ verified in the same session. The tools never import `env/law_areas.py`, directl
 
 At rungs 0-2 the model answers with a **card**: `<card>{"actions": [...], "ask_for": "..."}</card>`.
 `parse_card()` takes the last card in the reply and returns a `Card` or a list of readable errors.
+How a card is graded against `gold`: [grading.md](grading.md).
 
 ## Case file
 

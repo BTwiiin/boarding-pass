@@ -116,6 +116,22 @@ def _tasks_show(args: argparse.Namespace) -> int:
     return 0
 
 
+def _grade(args: argparse.Namespace) -> int:
+    from boarding_pass.grading.trials import TrialsError, grade_trials, report, write_grades
+
+    try:
+        grades = grade_trials(args.trials, args.split, args.root)
+    except (TrialsError, OSError) as err:
+        print(f"grade failed: {err}", file=sys.stderr)
+        return 1
+    for line in report(grades):
+        print(line)
+    if args.out:
+        write_grades(grades, args.out)
+        print(f"\nwrote {len(grades)} grade(s) to {args.out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="boarding-pass")
     groups = parser.add_subparsers(dest="group", required=True)
@@ -161,6 +177,14 @@ def main(argv: list[str] | None = None) -> int:
     tshow.add_argument("id")
     tshow.add_argument("--root", type=Path, default=DEFAULT_TASKS_DIR)
     tshow.set_defaults(func=_tasks_show)
+
+    grade = groups.add_parser("grade", help="grade rung 0-2 replies (JSONL trials) against the tasks' gold")
+    grade.add_argument("--trials", type=Path, required=True,
+                       help='JSONL, one {"task_id": ..., "trial": ..., "reply": ...} per line')
+    grade.add_argument("--split", choices=["dev", "test", "train"], help="look task ids up in this split only")
+    grade.add_argument("--out", type=Path, help="write one JSON line per trial with its Grade")
+    grade.add_argument("--root", type=Path, default=DEFAULT_TASKS_DIR)
+    grade.set_defaults(func=_grade)
 
     args = parser.parse_args(argv)
     return args.func(args)
