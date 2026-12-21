@@ -13,6 +13,8 @@ DEFAULT_RAW_DIR = Path("data/private/raw")
 DEFAULT_OUT_DIR = Path("data/private")
 DEFAULT_SEED_DIR = Path("data/seed")
 DEFAULT_TASKS_DIR = Path("data/tasks")
+DEFAULT_IDENTITY = Path("data/private/identity.yaml")
+DEFAULT_RUNS_DIR = Path("runs")
 
 
 def _corpus_freeze(args: argparse.Namespace) -> int:
@@ -132,6 +134,57 @@ def _grade(args: argparse.Namespace) -> int:
     return 0
 
 
+def _prompt_show(args: argparse.Namespace) -> int:
+    from boarding_pass.config import ConfigError, load_experiment
+    from boarding_pass.harness.prompt import PromptError, load_identity, render_messages, show_messages
+    from boarding_pass.tasks.store import read_task, task_files
+
+    try:
+        cfg = load_experiment(args.experiment, args.set or [])
+        paths = [p for p in task_files(args.root, cfg.split) if p.stem == args.task_id]
+        if len(paths) != 1:
+            print(f"no task {args.task_id} in split '{cfg.split}' under {args.root}", file=sys.stderr)
+            return 1
+        messages = render_messages(cfg.prompt_path, read_task(paths[0]), load_identity(args.identity))
+    except (ConfigError, PromptError) as err:
+        print(f"prompt show failed: {err}", file=sys.stderr)
+        return 1
+    print(show_messages(messages))
+    return 0
+
+
+def _run(args: argparse.Namespace) -> int:
+    from boarding_pass.analysis.report import write_report
+    from boarding_pass.config import ConfigError, load_experiment
+    from boarding_pass.harness.prompt import PromptError
+    from boarding_pass.harness.run import RunError, run_experiment
+
+    overrides = list(args.set or []) + ([f"limit={args.limit}"] if args.limit else [])
+    try:
+        cfg = load_experiment(args.experiment, overrides)
+        run_dir = run_experiment(cfg, overrides, runs_dir=args.runs_dir, resume=args.resume,
+                                 identity_path=args.identity)
+    except (ConfigError, PromptError, RunError, RuntimeError) as err:
+        print(f"run failed: {err}", file=sys.stderr)
+        return 1
+    print()
+    print(write_report(run_dir))
+    print(f"run directory: {run_dir}")
+    return 0
+
+
+def _report(args: argparse.Namespace) -> int:
+    from boarding_pass.analysis.report import build_report
+
+    try:
+        text = build_report(args.run_dir, args.compare)
+    except FileNotFoundError as err:
+        print(f"report failed: {err}", file=sys.stderr)
+        return 1
+    print(text)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="boarding-pass")
     groups = parser.add_subparsers(dest="group", required=True)
@@ -185,6 +238,32 @@ def main(argv: list[str] | None = None) -> int:
     grade.add_argument("--out", type=Path, help="write one JSON line per trial with its Grade")
     grade.add_argument("--root", type=Path, default=DEFAULT_TASKS_DIR)
     grade.set_defaults(func=_grade)
+
+    prompt = groups.add_parser("prompt", help="prompt templates")
+    prompt_cmds = prompt.add_subparsers(dest="command", required=True)
+    pshow = prompt_cmds.add_parser("show", help="print the messages the model sees for one task")
+    pshow.add_argument("experiment", help="experiment name (configs/experiments/<name>.yaml) or a .yaml path")
+    pshow.add_argument("task_id")
+    pshow.add_argument("--set", action="append", metavar="KEY=VALUE", help="config override (repeatable)")
+    pshow.add_argument("--identity", type=Path, default=DEFAULT_IDENTITY, help=argparse.SUPPRESS)
+    pshow.add_argument("--root", type=Path, default=DEFAULT_TASKS_DIR)
+    pshow.set_defaults(func=_prompt_show)
+
+    run = groups.add_parser("run", help="run an experiment (rungs 0-2) and print its report")
+    run.add_argument("experiment", help="experiment name (configs/experiments/<name>.yaml) or a .yaml path")
+    run.add_argument("--set", action="append", metavar="KEY=VALUE",
+                     help="override a resolved config key, dotted (repeatable): --set model.sampling.temperature=0.7")
+    run.add_argument("--resume", type=Path, metavar="RUN_DIR", help="continue a run: skip trials already graded")
+    run.add_argument("--limit", type=int, metavar="N", help="only the first N tasks (= --set limit=N)")
+    run.add_argument("--runs-dir", type=Path, default=DEFAULT_RUNS_DIR, help=argparse.SUPPRESS)
+    run.add_argument("--identity", type=Path, default=DEFAULT_IDENTITY, help=argparse.SUPPRESS)
+    run.set_defaults(func=_run)
+
+    rep = groups.add_parser("report", help="print the report of a run")
+    rep.add_argument("run_dir", type=Path)
+    rep.add_argument("--compare", type=Path, metavar="OTHER_RUN_DIR",
+                     help="add a paired bootstrap of the difference with another run")
+    rep.set_defaults(func=_report)
 
     args = parser.parse_args(argv)
     return args.func(args)

@@ -2,7 +2,8 @@
 
 The models are the single definition of what each tool accepts: the rung-3 tool schemas, the card
 validation and the gold actions in task files all use them. Money is a Decimal with 2 places;
-currency is never an argument (it is the booking's currency).
+currency is never an argument: refunds, wallet credit and fees are in the booking's currency, a
+compensation claim in its regime's currency (eu261 EUR, uk261 GBP).
 """
 
 from __future__ import annotations
@@ -40,49 +41,54 @@ class ToolArgs(BaseModel):
 # --- write tools ----------------------------------------------------------------------------------
 
 class ChangeFlight(ToolArgs):
+    """Move tickets to another flight: new tickets replace the old ones."""
     booking_ref: str
     ticket_ids: TicketIds
     new_flight_id: int
     fee_id: str
-    fee_amount: NonNegativeMoney  # per ticket
-    fare_difference: NonNegativeMoney  # per ticket
+    fee_amount: NonNegativeMoney = Field(description="per ticket")
+    fare_difference: NonNegativeMoney = Field(description="per ticket")
 
 
 class CancelBooking(ToolArgs):
+    """Cancel tickets of the booking."""
     booking_ref: str
     ticket_ids: TicketIds
 
 
 class RequestRefund(ToolArgs):
+    """Refund money to the original payment method."""
     booking_ref: str
-    amount: PositiveMoney
+    amount: PositiveMoney = Field(description="total, in the booking's currency")
     reason: str
 
 
 class IssueWalletCredit(ToolArgs):
+    """Add credit to the customer's wallet."""
     booking_ref: str
-    amount: PositiveMoney
+    amount: PositiveMoney = Field(description="total, in the booking's currency")
     reason: str
 
 
 class AddBaggage(ToolArgs):
-    """Checked bags only; the extra on-board bag is out of scope for v1."""
+    """Add a checked bag to tickets (checked bags only)."""
     booking_ref: str
     ticket_ids: TicketIds
     weight_kg: Literal[10, 20, 32]
     fee_id: str
-    fee_amount: NonNegativeMoney  # per ticket
+    fee_amount: NonNegativeMoney = Field(description="per ticket")
 
 
 class CorrectPassengerName(ToolArgs):
+    """Correct or change a passenger's name on tickets."""
     booking_ref: str
     passenger_id: int
     ticket_ids: TicketIds
     kind: Literal["correction", "change"]
     new_first: str
     new_last: str
-    fee_id: str | None  # None = free
-    fee_amount: NonNegativeMoney  # 0 when free
+    fee_id: str | None = Field(description="null when free")
+    fee_amount: NonNegativeMoney = Field(description="per ticket; 0 when free")
 
     @model_validator(mode="after")
     def _free_means_zero(self) -> CorrectPassengerName:
@@ -92,14 +98,16 @@ class CorrectPassengerName(ToolArgs):
 
 
 class FileCompensationClaim(ToolArgs):
+    """File a compensation claim for one passenger and one flight."""
     booking_ref: str
     passenger_id: int
     flight_id: int
     regime: Literal["eu261", "uk261"]
-    amount: PositiveMoney
+    amount: PositiveMoney = Field(description="in the regime's currency: EUR for eu261, GBP for uk261")
 
 
 class EscalateToHuman(ToolArgs):
+    """Hand the case over to a human colleague."""
     reason_code: ReasonCode
     summary: str
     booking_ref: str | None = None

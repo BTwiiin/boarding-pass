@@ -1,0 +1,9 @@
+# Rung 0: closed book on the dev split (fee sheet and support policy in the prompt, no retrieval).
+name: rung0-dev
+rung: 0
+model: local-mlx  # a file in configs/models/
+prompt: prompts/rung0.md
+split: dev
+trials: 3
+concurrency: 1
+bootstrap_seed: 0
