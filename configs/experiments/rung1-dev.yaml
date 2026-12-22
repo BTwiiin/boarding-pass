@@ -1,0 +1,10 @@
+# Rung 1a, thinking on: structured prompt (procedure + clearer card rules) on the dev split.
+# Same documents as rung 0 (fee sheet and support policy), no retrieval; only the instructions change.
+name: rung1-dev
+rung: 1
+model: qwen3.6-35b-a3b-think  # a file in configs/models/ (thinking on)
+prompt: prompts/rung1.md
+split: dev
+trials: 3
+concurrency: 1
+bootstrap_seed: 0
