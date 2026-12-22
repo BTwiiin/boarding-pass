@@ -124,6 +124,7 @@ required_sections:
 - - support-policy#ref-5
 - - support-policy#ref-6
 - - uk261#art3.1.a
+- - support-policy#fact-claim
 - - uk261#art5.1.c.i
 - - uk261#art2.o.a
 - - eu261-guidelines#5.2.2

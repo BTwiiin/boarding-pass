@@ -93,6 +93,7 @@ gold:
   - extraordinary-circumstances
 required_sections:
 - - eu261#art3.1.a
+- - support-policy#fact-claim
 - - eu261-guidelines#4.4.7
 - - eu261-guidelines#3.3.3
 - - eu261#rec14

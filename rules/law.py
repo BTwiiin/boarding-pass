@@ -35,15 +35,19 @@ def intra_community(flight: Flight) -> bool:
 
 @rule("regime")
 def regime(flight: Flight) -> Regime | None:
-    """The law of the DEPARTURE airport; for a departure outside both areas, the destination and the
+    """The law of the DEPARTURE airport (support-policy#fact-claim when both could apply); for a departure outside both areas, the destination and the
     operating carrier decide (EU261 / UK261 Art. 3(1)(b)). None = neither applies."""
     origin, dest, company = flight.origin.country, flight.destination.country, flight.company
     if _in_eu261_area(origin):
         cite("eu261#art3.1.a")
         _cite_eea_ch(flight)
+        if dest in value("law.uk261.area"):  # UK261 Art. 3(1)(b)(i) could apply too
+            cite("support-policy#fact-claim")
         return "eu261"
     if origin in value("law.uk261.area"):
         cite("uk261#art3.1.a")
+        if _in_eu261_area(dest) and company in value("law.eu261.community_carriers"):  # EU261 Art. 3(1)(b) too
+            cite("support-policy#fact-claim")
         return "uk261"
     # third-country departure
     if dest in value("law.uk261.area"):
