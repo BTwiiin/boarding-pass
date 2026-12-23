@@ -8,6 +8,9 @@ merged: by turns, or by adding up points (reciprocal rank fusion, our first atte
 The company filter keeps, of the three companies' conditions of carriage, only those of the booking's
 own company, read from the tickets in the case file (what the agent sees too). The laws are never
 filtered: a flight of company hu can fall under UK261.
+
+With defined terms followed, @k means the k best chunks plus the definitions they bring along; tokens@k
+is what that costs. Token budgets include the definitions. all@k: the share of tasks with everything found.
 """
 
 from __future__ import annotations
@@ -18,7 +21,7 @@ from dataclasses import dataclass
 from statistics import mean
 
 from boarding_pass.retrieval.chunks import ALWAYS_IN_PROMPT, Chunk
-from boarding_pass.retrieval.metrics import meets, recall_at_k, recall_at_tokens, reciprocal_rank
+from boarding_pass.retrieval.metrics import meets, recall, recall_at_tokens, reciprocal_rank
 from boarding_pass.retrieval.rewrite import fuse, take_turns
 from boarding_pass.tasks.casefile import render_case_file
 from boarding_pass.tasks.schema import Task
@@ -57,7 +60,8 @@ def company_filter(companies: set[str]) -> Keep:
 
 
 def evaluate(search: Search, tasks: list[Task], *, by_company: bool,
-             queries: dict[str, list[str]] | None = None, merge: str = "turns") -> list[TaskScore]:
+             queries: dict[str, list[str]] | None = None, merge: str = "turns",
+             follow: Callable[[list[Chunk]], list[Chunk]] = lambda ranked: ranked) -> list[TaskScore]:
     out = []
     for task in tasks:
         required = searchable(task)
@@ -69,8 +73,12 @@ def evaluate(search: Search, tasks: list[Task], *, by_company: bool,
         else:
             lists = [search(q, DEPTH, keep) for q in [task.message, *queries[task.id]]]
             ranked = take_turns(lists, DEPTH) if merge == "turns" else [c for c, _ in fuse(lists, DEPTH)]
-        scores = {f"recall@{k}": recall_at_k(ranked, required, k) for k in KS}
+        top = {k: follow(ranked[:k]) for k in KS}
+        ranked = follow(ranked)
+        scores = {f"recall@{k}": recall(top[k], required) for k in KS}
         scores |= {f"recall@{b}tok": recall_at_tokens(ranked, required, b) for b in BUDGETS}
+        scores |= {f"all@{k}": float(scores[f"recall@{k}"] == 1) for k in KS[1:]}
+        scores |= {f"tokens@{k}": float(sum(c.n_tokens for c in top[k])) for k in KS[1:]}
         scores["MRR"] = reciprocal_rank(ranked, required)
         ranks = [next((i for i, c in enumerate(ranked, 1) if meets(c, r)), None) for r in required]
         out.append(TaskScore(task.id, task.family, required, ranks, scores))

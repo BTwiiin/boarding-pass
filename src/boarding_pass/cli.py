@@ -245,11 +245,11 @@ def _retrieval_eval(args: argparse.Namespace) -> int:
     from statistics import median
 
     from boarding_pass.retrieval.bm25 import BM25Index
-    from boarding_pass.retrieval.chunks import STRATEGIES, read_chunks
+    from boarding_pass.retrieval.chunks import STRATEGIES, load_sections, read_chunks
     from boarding_pass.retrieval.evaluate import evaluate, means
-    from boarding_pass.tasks.store import load_tasks
-
     from boarding_pass.retrieval.rewrite import RewriteError, load_rewriter, queries_path, read_queries
+    from boarding_pass.retrieval.terms import DefinedTerms
+    from boarding_pass.tasks.store import load_tasks
 
     tasks = load_tasks(args.split)
     try:
@@ -294,6 +294,10 @@ def _retrieval_eval(args: argparse.Namespace) -> int:
                                          ("+ queries, turns", rewritten, "turns")):
                 results[f"{args.search}, {name}, {what}"] = evaluate(search(index), tasks, by_company=True,
                                                                      queries=queries, merge=merge)
+            if name == "structure":  # fixed windows cut definitions apart
+                terms = DefinedTerms(load_sections(), chunks[name])
+                results[f"{args.search}, {name}, + queries, turns, terms"] = evaluate(
+                    search(index), tasks, by_company=True, queries=rewritten, follow=terms.follow)
             continue
         for by_company in (False, True):
             label = f"{args.search}, {name}, {'company filter' if by_company else 'no filter'}"
@@ -305,7 +309,7 @@ def _retrieval_eval(args: argparse.Namespace) -> int:
     print("| setup | " + " | ".join(names) + " |\n|---|" + "---|" * len(names))
     for label, scores in results.items():
         values = means(scores)
-        print(f"| {label} | " + " | ".join(f"{values[n]:.3f}" for n in names) + " |")
+        print(f"| {label} | " + " | ".join(f"{values[n]:.0f}" if n.startswith("tokens") else f"{values[n]:.3f}" for n in names) + " |")
     if args.details:
         for label, scores in results.items():
             print(f"\n{label}: rank of the first hit per requirement (- = not in the first 100)")

@@ -102,3 +102,27 @@ then take turns. Dev, company filter, message + queries, turns:
 
 On structure chunks the hybrid does not clearly beat either search alone: recall@10 +0.032 [-0.06, 0.13]
 against BM25 and +0.005 [-0.03, 0.03] against Qwen (paired bootstrap over 19 tasks).
+
+## Defined terms
+
+`retrieval/terms.py`: the conditions of carriage and the subscription terms define their terms and write
+them with capitals ("Total Fare"). When a retrieved chunk uses one, the chunk with its definition is put
+right behind it. All defined terms are treated alike, the definition comes from the same document, and terms
+inside a definition are not followed. Structure chunks only: fixed windows cut definitions apart.
+
+@k now means the k best chunks plus the definitions they bring; `tokens@k` is the mean cost. `all@k` is the
+share of tasks with every required section found. Dev, 19 tasks, company filter, message + queries, turns:
+
+| search | terms | recall@10 | recall@20 | recall in 4,000 tokens | all@10 | all@20 | tokens@10 |
+|---|---|---|---|---|---|---|---|
+| BM25 | no | 0.442 | 0.545 | 0.552 | 5/19 | 6/19 | 2,344 |
+| BM25 | yes | 0.539 | 0.650 | 0.605 | 5/19 | 7/19 | 3,057 |
+| Qwen3-Embedding-0.6B | no | 0.469 | 0.554 | 0.547 | 5/19 | 5/19 | 1,995 |
+| Qwen3-Embedding-0.6B | yes | 0.579 | 0.664 | 0.651 | 8/19 | 9/19 | 2,655 |
+| hybrid | no | 0.474 | 0.575 | 0.511 | 5/19 | 5/19 | 2,378 |
+| hybrid | yes | 0.584 | 0.706 | 0.603 | 8/19 | 9/19 | 3,124 |
+
+Recall in 4,000 tokens, which counts the definitions' cost, rises for all three: BM25 +0.053 [0.01, 0.10],
+Qwen +0.103 [0.03, 0.19], hybrid +0.092 [0.03, 0.17]. No search method clearly beats another. With Qwen,
+the 9 tasks that need no law article are complete at 20 chunks; none of the 10 that need one is. The step
+was added after seeing which sections were missing on dev, so its dev score is slightly optimistic.

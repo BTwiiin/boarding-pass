@@ -214,3 +214,26 @@ def test_hybrid_merges_by_rank_and_passes_the_filter_on():
     assert [x.chunk_id for x, _ in index.search("q")] == ["b", "a", "c"]  # b is in both lists
     assert [x.chunk_id for x, _ in index.search("q", keep=lambda x: x.company == "hu")] == ["b", "a"]
     assert len(index.search("q", k=1)) == 1
+
+
+def test_defined_terms_bring_their_definitions():
+    from boarding_pass.retrieval.terms import DefinedTerms, term_names
+
+    assert term_names("DAY(S)") == ["DAY"] and term_names("GOVERNMENT DECREE/DECREE") == ["GOVERNMENT DECREE", "DECREE"]
+    names = {"total-fare": "TOTAL FARE", "fare": "FARE", "place": "PLACE OF DEPARTURE"}
+    sections = {"doc": [Section(f"doc#def/{slug}", "doc", "hu", None, "", "", title, title)
+                        for slug, title in names.items()]}
+    total, fare, place = (chunk(f"def/{slug}", "Fare" + title) for slug, title in names.items())
+    terms = DefinedTerms(sections, [total, fare, place])
+
+    def used(body):
+        return [c.chunk_id for c in terms.used_in(chunk("a", body))]
+
+    assert used("We refund the Total Fare.") == ["def/total-fare"]  # not also "Fare"
+    assert used("Fares from the Place of Departure") == ["def/fare", "def/place"]
+    assert used("the total fare, Farewell") == []
+    assert terms.used_in(total) == []  # one step only
+    other = Chunk("x", "other", "hu", "[x]", "Total Fare", 2, [])
+    assert terms.used_in(other) == []  # the definition of another document does not count
+    a, b = chunk("a", "Total Fare"), chunk("b", "Total Fare and Fare")
+    assert [c.chunk_id for c in terms.follow([a, b, total])] == ["a", "def/total-fare", "b", "def/fare"]
