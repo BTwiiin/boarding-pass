@@ -32,6 +32,7 @@ from boarding_pass.env.layout import REPO_ROOT
 from boarding_pass.grading.grade import Grade, grade_reply
 from boarding_pass.harness.prompt import IDENTITY_PATH, SECTIONS_PATH, load_identity, render_messages
 from boarding_pass.llm.client import CallRecord, LLMClient
+from boarding_pass.retrieval.context import RETRIEVED_DIR, RetrievedError, read_retrieved
 from boarding_pass.tasks.schema import Task
 from boarding_pass.tasks.store import TASKS_DIR, load_tasks
 
@@ -68,6 +69,17 @@ def select_tasks(cfg: ExperimentConfig, root: Path = TASKS_DIR) -> list[Task]:
             raise RunError(f"task_ids not in split '{cfg.split}': {', '.join(unknown)}")
         tasks = [by_id[i] for i in sorted(set(cfg.task_ids))]
     return tasks[: cfg.limit] if cfg.limit else tasks
+
+
+def render_all(cfg: ExperimentConfig, tasks: list[Task], identity: dict[str, str],
+               sections_path: Path = SECTIONS_PATH) -> dict[str, list[dict[str, str]]]:
+    """The messages of every task, with the retrieved sections if the experiment names a file of them."""
+    try:
+        found = read_retrieved(RETRIEVED_DIR / cfg.retrieved, tasks) if cfg.retrieved else {}
+    except RetrievedError as err:
+        raise RunError(str(err)) from None
+    return {t.id: render_messages(cfg.prompt_path, t, identity, sections_path=sections_path,
+                                  retrieved=found.get(t.id)) for t in tasks}
 
 
 def sha256_file(path: Path) -> str | None:
@@ -170,7 +182,7 @@ def run_experiment(
     identity file read, before the first model call."""
     tasks = select_tasks(cfg, tasks_root)
     identity = load_identity(identity_path)
-    prompts = {t.id: render_messages(cfg.prompt_path, t, identity, sections_path=sections_path) for t in tasks}
+    prompts = render_all(cfg, tasks, identity, sections_path)
     prompt_sha = sha256_file(cfg.prompt_path)
 
     run_dir = _open_run_dir(cfg, runs_dir, resume)
@@ -188,6 +200,8 @@ def run_experiment(
         "prompt_sha256": prompt_sha, "server_models": client.list_models(),
         "versions": {"python": platform.python_version(), "openai": openai.__version__, "duckdb": duckdb.__version__},
     })
+    if cfg.retrieved:
+        meta["retrieved_sha256"] = sha256_file(RETRIEVED_DIR / cfg.retrieved)
     meta.setdefault("started_at", session["started_at"])
     meta.setdefault("sessions", []).append(session)
     meta_path.write_text(json.dumps(meta, indent=2), encoding="utf-8")

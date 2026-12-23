@@ -59,6 +59,16 @@ def company_filter(companies: set[str]) -> Keep:
     return lambda chunk: not companies or chunk.doc_id not in COMPANY_CONDITIONS or chunk.company in companies
 
 
+def rank_chunks(search: Search, task: Task, *, by_company: bool, queries: list[str] | None = None,
+                merge: str = "turns") -> list[Chunk]:
+    """The task's search result: the message alone, or message and rewritten queries merged."""
+    keep = company_filter(booking_companies(task)) if by_company else None
+    if queries is None:
+        return search(task.message, DEPTH, keep)
+    lists = [search(q, DEPTH, keep) for q in [task.message, *queries]]
+    return take_turns(lists, DEPTH) if merge == "turns" else [c for c, _ in fuse(lists, DEPTH)]
+
+
 def evaluate(search: Search, tasks: list[Task], *, by_company: bool,
              queries: dict[str, list[str]] | None = None, merge: str = "turns",
              follow: Callable[[list[Chunk]], list[Chunk]] = lambda ranked: ranked) -> list[TaskScore]:
@@ -67,12 +77,7 @@ def evaluate(search: Search, tasks: list[Task], *, by_company: bool,
         required = searchable(task)
         if not required:
             continue
-        keep = company_filter(booking_companies(task)) if by_company else None
-        if queries is None:
-            ranked = search(task.message, DEPTH, keep)
-        else:
-            lists = [search(q, DEPTH, keep) for q in [task.message, *queries[task.id]]]
-            ranked = take_turns(lists, DEPTH) if merge == "turns" else [c for c, _ in fuse(lists, DEPTH)]
+        ranked = rank_chunks(search, task, by_company=by_company, queries=queries and queries[task.id], merge=merge)
         top = {k: follow(ranked[:k]) for k in KS}
         ranked = follow(ranked)
         scores = {f"recall@{k}": recall(top[k], required) for k in KS}

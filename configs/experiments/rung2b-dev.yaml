@@ -1,0 +1,11 @@
+# Rung 2b, thinking on: the rung-2a prompt with the sections a search found instead of the whole corpus.
+# Make the file first: `boarding-pass retrieval rewrite`, then `boarding-pass retrieval fetch`.
+name: rung2b-dev
+rung: 2
+model: qwen3.6-35b-a3b-think  # a file in configs/models/ (thinking on)
+prompt: prompts/rung2b.md
+retrieved: dev-625c6223.json
+split: dev
+trials: 3
+concurrency: 1
+bootstrap_seed: 0

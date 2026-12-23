@@ -145,3 +145,14 @@ BGE is ahead of no reranker, but not clearly: recall@10 +0.055 [-0.06, 0.16], re
 It gains only on the 10 tasks that need a law article (recall@20 0.361 -> 0.499), and completes no more tasks.
 The Qwen reranker shows no gain. Scoring all tasks took about 3.4 minutes with BGE and 7 with Qwen, roughly
 10 and 22 seconds per task.
+
+## Rung 2b: the agent run
+
+Setup chosen on dev: structure chunks, company filter, rewritten queries, Qwen3-Embedding-0.6B, turns,
+defined terms, top 20 chunks, no reranker. `boarding-pass retrieval fetch` saves each task's sections in
+`data/private/retrieved/`; the experiment config names that file (`retrieved`). All trials of a task see the
+same queries and sections, so pass^3 leaves out the variation of the rewriter.
+
+`prompts/rung2b.md` is the rung-2a prompt with the found sections (`{{retrieved}}`) in place of the full
+documents. Its introduction also says that the search can miss a section or bring an irrelevant one, and,
+as in rung 1a, that the model may use what it knows for anything the documents do not cover.

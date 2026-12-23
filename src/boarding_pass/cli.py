@@ -136,7 +136,8 @@ def _grade(args: argparse.Namespace) -> int:
 
 def _prompt_show(args: argparse.Namespace) -> int:
     from boarding_pass.config import ConfigError, load_experiment
-    from boarding_pass.harness.prompt import PromptError, load_identity, render_messages, show_messages
+    from boarding_pass.harness.prompt import PromptError, load_identity, show_messages
+    from boarding_pass.harness.run import RunError, render_all
     from boarding_pass.tasks.store import read_task, task_files
 
     try:
@@ -145,8 +146,8 @@ def _prompt_show(args: argparse.Namespace) -> int:
         if len(paths) != 1:
             print(f"no task {args.task_id} in split '{cfg.split}' under {args.root}", file=sys.stderr)
             return 1
-        messages = render_messages(cfg.prompt_path, read_task(paths[0]), load_identity(args.identity))
-    except (ConfigError, PromptError) as err:
+        messages = render_all(cfg, [read_task(paths[0])], load_identity(args.identity))[args.task_id]
+    except (ConfigError, PromptError, RunError) as err:
         print(f"prompt show failed: {err}", file=sys.stderr)
         return 1
     print(show_messages(messages))
@@ -237,6 +238,33 @@ def _retrieval_rewrite(args: argparse.Namespace) -> int:
     for task_id, row in saved.items():
         print(f"{task_id}  {row['latency_s']:.1f}s  " + " | ".join(row["queries"]))
     print(f"wrote {path}")
+    return 0
+
+
+def _retrieval_fetch(args: argparse.Namespace) -> int:
+    """The setup chosen on dev: structure chunks, company filter, embeddings, rewritten queries, terms."""
+    from boarding_pass.retrieval.chunks import load_sections, read_chunks
+    from boarding_pass.retrieval.context import K, fetch, save
+    from boarding_pass.retrieval.embeddings import EMBEDDERS, EmbeddingIndex, load_model
+    from boarding_pass.retrieval.rewrite import RewriteError, load_rewriter, queries_path, read_queries
+    from boarding_pass.retrieval.terms import DefinedTerms
+    from boarding_pass.tasks.store import load_tasks
+
+    tasks, embedder = load_tasks(args.split), EMBEDDERS["qwen3-0.6b"]
+    try:
+        chunks, saved = read_chunks("structure"), queries_path(args.split, load_rewriter())
+        queries = read_queries(saved, tasks)
+        index = EmbeddingIndex(embedder, chunks, load_model(embedder))
+    except (ImportError, OSError, RewriteError) as err:
+        print(f"retrieval fetch failed: {err}", file=sys.stderr)
+        return 1
+    found = fetch(lambda q, k, keep: [c for c, _ in index.search(q, k, keep)], tasks, queries,
+                  DefinedTerms(load_sections(), chunks).follow)
+    setup = {"chunks": "structure", "embedder": f"{embedder.repo}@{embedder.revision}", "queries": saved.name,
+             "merge": "turns", "company_filter": True, "terms": True, "k": K}
+    path = save(found, tasks, setup, args.split)
+    sizes = sorted(sum(c.n_tokens for c in chunks) for chunks in found.values())
+    print(f"wrote {path}: {len(tasks)} tasks, {sizes[0]}-{sizes[-1]} tokens each")
     return 0
 
 
@@ -424,6 +452,9 @@ def main(argv: list[str] | None = None) -> int:
     rrewrite = retrieval_cmds.add_parser("rewrite", help="write the search queries of a split with the local model")
     rrewrite.add_argument("--split", choices=["dev", "test", "train"], default="dev")
     rrewrite.set_defaults(func=_retrieval_rewrite)
+    rfetch = retrieval_cmds.add_parser("fetch", help="save the sections a RAG run puts into the prompt")
+    rfetch.add_argument("--split", choices=["dev", "test", "train"], default="dev")
+    rfetch.set_defaults(func=_retrieval_fetch)
     reval = retrieval_cmds.add_parser("eval", help="score a search on the tasks that need a document")
     reval.add_argument("--search", default="bm25",
                        choices=["bm25", "qwen3-0.6b", "gemma-300m", "hybrid-qwen3-0.6b", "hybrid-gemma-300m"])

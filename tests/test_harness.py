@@ -493,3 +493,18 @@ def test_percentile_and_cost():
     assert m.eur_per_task(rows, 1.0, 2.0) == pytest.approx((1 + 1 + 1) / 2)
     assert m.eur_per_task(rows, 0, 0) == 0
     assert m.eur_per_task([{**rows[0], "prompt_tokens": None}], 1.0, 2.0) is None
+
+
+def test_retrieved_sections_slot(tmp_path):
+    tpl = tmp_path / "t.md"
+    tpl.write_text("===system===\nFound:\n{{retrieved}}\n===user===\n{{message}}\n")
+    system, _ = render_messages(tpl, DEV["dev-0001"], IDENTITY, retrieved="[law]\n{{message}} stays text")
+    assert system["content"] == "Found:\n[law]\n{{message}} stays text"  # inserted text is never a slot
+    with pytest.raises(PromptError, match="retrieved"):
+        render_messages(tpl, DEV["dev-0001"], IDENTITY)
+
+
+def test_retrieved_key_leaves_older_configs_unchanged():
+    old = load_experiment("rung1-dev")
+    assert "retrieved" not in old.model_dump(mode="json")
+    assert resolve(old.model_dump(mode="json"), ["retrieved=dev-1.json"]).config_hash() != old.config_hash()

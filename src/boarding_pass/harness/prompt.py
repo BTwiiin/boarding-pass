@@ -4,6 +4,7 @@ A template file has a `===system===` part and a `===user===` part. Slots use dou
   {{case_file}}      render_case_file(task)
   {{message}}        task.message
   {{write_tools}}    the write tools, generated from the Pydantic models in tools/signatures.py
+  {{retrieved}}      the sections a search found for this task (rung 2b, retrieval/context.py)
   {{doc:<doc_id>}}   that document's sections from data/private/sections.parquet, in reading order
 An unknown slot is an error. Slots are filled in one pass, so text a slot inserts is never read as a
 slot itself.
@@ -193,7 +194,8 @@ def _check_notice(messages: list[dict[str, str]], docs_used: dict[str, str], syn
 
 
 def render_messages(template_path: Path, task: Task, identity: dict[str, str], *,
-                    sections_path: Path = SECTIONS_PATH, synthetic_dir: Path = SYNTHETIC_DIR) -> list[dict[str, str]]:
+                    sections_path: Path = SECTIONS_PATH, synthetic_dir: Path = SYNTHETIC_DIR,
+                    retrieved: str | None = None) -> list[dict[str, str]]:
     """The system and user messages for one task, slots filled and identity placeholders replaced."""
     parts = read_template(template_path)
     docs_used: dict[str, str] = {}
@@ -209,6 +211,10 @@ def render_messages(template_path: Path, task: Task, identity: dict[str, str], *
             return task.message
         if slot == "write_tools":
             return render_write_tools()
+        if slot == "retrieved":
+            if not retrieved:
+                raise PromptError(f"{template_path}: {{{{retrieved}}}} needs `retrieved` in the experiment config")
+            return retrieved
         if slot.startswith("doc:"):
             doc_id = slot[4:].strip()
             docs_used[doc_id] = render_doc(doc_id, sections_path)

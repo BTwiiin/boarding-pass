@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_serializer, model_validator
 
 from boarding_pass.env.layout import REPO_ROOT
 
@@ -75,6 +75,7 @@ class ExperimentConfig(Strict):
     rung: int = Field(ge=0)
     model: ModelConfig
     prompt: str  # a path under prompts/, relative to the repo root
+    retrieved: str | None = None  # a file in data/private/retrieved/ for the {{retrieved}} slot (rung 2b)
     split: str
     task_ids: list[str] | None = None  # a subset of the split
     limit: int | None = Field(None, gt=0)  # only the first N tasks (CLI --limit)
@@ -88,6 +89,14 @@ class ExperimentConfig(Strict):
         if not path.is_relative_to(PROMPTS_DIR.resolve()):
             raise ValueError(f"prompt must be a path under prompts/, got {self.prompt!r}")
         return self
+
+    @model_serializer(mode="wrap")
+    def _leave_out_unused(self, handler: Any) -> dict[str, Any]:
+        """Without `retrieved` the config, and so its hash, is what it was before the key existed."""
+        data = handler(self)
+        if self.retrieved is None:
+            data.pop("retrieved", None)
+        return data
 
     @property
     def prompt_path(self) -> Path:

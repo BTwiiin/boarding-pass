@@ -271,3 +271,21 @@ def test_reranker_sorts_only_the_top_and_saves_its_scores(tmp_path):
 
     with pytest.raises(ValueError, match="NaN"):
         RerankedIndex(First(), reranker, Broken(), tmp_path / "x").search("q")
+
+
+def test_fetched_sections_are_saved_for_the_prompt(tmp_path):
+    from boarding_pass.retrieval.context import RetrievedError, fetch, read_retrieved, save
+    from boarding_pass.tasks.store import load_tasks
+
+    tasks = load_tasks("dev")[:2]
+    chunks = [chunk(n, f"text {n}") for n in "abc"]
+    extra = chunk("def", "a definition")
+    found = fetch(lambda q, k, keep: chunks if q == "one" else chunks[::-1], tasks, {t.id: ["one"] for t in tasks},
+                  lambda top: [top[0], extra, *top[1:]], k=2)
+    assert [c.chunk_id for c in found[tasks[0].id]] == ["c", "def", "a"]  # message first, then query "one"
+    path = save(found, tasks, {"k": 2}, "dev", tmp_path)
+    assert read_retrieved(path, tasks)[tasks[0].id] == "[doc]\ntext c\n\n[doc]\na definition\n\n[doc]\ntext a"
+    with pytest.raises(RetrievedError, match="dev-0001"):
+        read_retrieved(path, [tasks[0].model_copy(update={"message": "other"})])
+    with pytest.raises(RetrievedError, match="not found"):
+        read_retrieved(tmp_path / "none.json", tasks)
