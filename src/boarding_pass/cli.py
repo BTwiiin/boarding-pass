@@ -263,7 +263,7 @@ def _retrieval_eval(args: argparse.Namespace) -> int:
     else:
         from boarding_pass.retrieval.embeddings import EMBEDDERS, EmbeddingIndex, load_model
 
-        embedder = EMBEDDERS[args.search]
+        embedder = EMBEDDERS[args.search.removeprefix("hybrid-")]
         try:
             model = load_model(embedder)
         except (ImportError, OSError) as err:
@@ -274,6 +274,10 @@ def _retrieval_eval(args: argparse.Namespace) -> int:
         for name, index in indexes.items():
             if index.build_seconds is not None:
                 print(f"embedded {len(index.chunks)} {name} chunks in {index.build_seconds:.1f} s")
+        if args.search.startswith("hybrid-"):
+            from boarding_pass.retrieval.hybrid import HybridIndex
+
+            indexes = {name: HybridIndex([BM25Index(chunks[name]), index]) for name, index in indexes.items()}
     results, times = {}, []
 
     def search(index):
@@ -405,7 +409,8 @@ def main(argv: list[str] | None = None) -> int:
     rrewrite.add_argument("--split", choices=["dev", "test", "train"], default="dev")
     rrewrite.set_defaults(func=_retrieval_rewrite)
     reval = retrieval_cmds.add_parser("eval", help="score a search on the tasks that need a document")
-    reval.add_argument("--search", choices=["bm25", "qwen3-0.6b", "gemma-300m"], default="bm25")
+    reval.add_argument("--search", default="bm25",
+                       choices=["bm25", "qwen3-0.6b", "gemma-300m", "hybrid-qwen3-0.6b", "hybrid-gemma-300m"])
     reval.add_argument("--split", choices=["dev", "test", "train"], default="dev")
     reval.add_argument("--rewritten", action="store_true",
                        help="compare the message alone with message + the saved rewritten queries")

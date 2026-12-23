@@ -84,3 +84,21 @@ Dev, company filter, structure chunks (recall@10 / recall@20 / recall in 4,000 t
 
 Merging by turns was chosen after seeing the dev scores of the first attempt, so its dev score is slightly
 optimistic.
+
+## Hybrid
+
+`--search hybrid-qwen3-0.6b`: each query is searched with BM25 and with the embedding model, and the two
+lists are merged by reciprocal rank fusion (k = 60, equal weight). With rewritten queries, the merged lists
+then take turns. Dev, company filter, message + queries, turns:
+
+| search | chunks | recall@10 | recall@20 | recall in 4,000 tokens | MRR |
+|---|---|---|---|---|---|
+| BM25 | structure | 0.442 | 0.545 | 0.552 | 0.435 |
+| Qwen3-Embedding-0.6B | structure | 0.469 | 0.554 | 0.547 | 0.380 |
+| hybrid | structure | 0.474 | 0.575 | 0.511 | 0.399 |
+| BM25 | fixed | 0.480 | 0.568 | 0.480 | 0.473 |
+| Qwen3-Embedding-0.6B | fixed | 0.310 | 0.517 | 0.301 | 0.257 |
+| hybrid | fixed | 0.537 | 0.570 | 0.537 | 0.494 |
+
+On structure chunks the hybrid does not clearly beat either search alone: recall@10 +0.032 [-0.06, 0.13]
+against BM25 and +0.005 [-0.03, 0.03] against Qwen (paired bootstrap over 19 tasks).

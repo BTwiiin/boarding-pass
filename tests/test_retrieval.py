@@ -196,3 +196,21 @@ def test_take_turns_gives_every_list_its_places():
     assert [x.chunk_id for x in take_turns([[a, b], [c, b, d]], k=10)] == ["a", "c", "b", "d"]
     assert [x.chunk_id for x in take_turns([[a, b], [a, c]], k=2)] == ["a", "b"]
     assert take_turns([], k=5) == []
+
+
+def test_hybrid_merges_by_rank_and_passes_the_filter_on():
+    from boarding_pass.retrieval.hybrid import HybridIndex
+
+    a, b, c = chunk("a", "x"), chunk("b", "x"), chunk("c", "x", "uk")
+
+    class Fixed:
+        def __init__(self, *ranked):
+            self.ranked = ranked
+
+        def search(self, query, k=10, keep=None):  # scores on any scale: they are ignored
+            return [(x, 1000.0 - i) for i, x in enumerate(self.ranked) if keep is None or keep(x)][:k]
+
+    index = HybridIndex([Fixed(a, b), Fixed(c, b)])
+    assert [x.chunk_id for x, _ in index.search("q")] == ["b", "a", "c"]  # b is in both lists
+    assert [x.chunk_id for x, _ in index.search("q", keep=lambda x: x.company == "hu")] == ["b", "a"]
+    assert len(index.search("q", k=1)) == 1
