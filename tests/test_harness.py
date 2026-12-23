@@ -426,6 +426,17 @@ def test_connection_error_is_an_infra_error():
     assert record.infra_error and record.attempts == 4 and record.answer is None
 
 
+def test_broken_off_stream_is_an_infra_error(fake_server):
+    """A stream without a finish_reason (the server crashed) is retried, and never graded."""
+    cfg = experiment(fake_server.url)
+    fake_server.script = {"crash": [{"text": "half a rep", "finish": None}],
+                          "once": [{"text": "half a rep", "finish": None}, {"text": "whole reply"}]}
+    record = fast_client(cfg.model).chat([{"role": "user", "content": "crash"}])
+    assert "finish_reason" in record.infra_error and record.attempts == 4 and record.answer is None
+    record = fast_client(cfg.model).chat([{"role": "user", "content": "once"}])
+    assert record.infra_error is None and record.attempts == 2 and record.answer == "whole reply"
+
+
 # --- metrics ----------------------------------------------------------------------------------------------
 
 def rows_of(spec):

@@ -167,5 +167,5 @@ When a customer asks for "a refund" without naming the card, the gold answer rea
 refund to the original payment method. `support-policy#ref-1` tells the agent to ask when the customer
 has not chosen between a refund and wallet credit, but does not say whether "a refund" is a choice, so
 asking is a defensible reading that is graded as wrong. This affects dev-0020, dev-0022 and dev-0024.
-In the first rung-1 run, at most 4 of 90 trials failed for this reason alone. We keep the tasks and
+At most 4 of 90 trials failed for this reason alone in the rung-1 run, and 6 of 90 in the rung-2a run. We keep the tasks and
 the policy as they are, so that all rungs stay comparable without repeating the finished runs.

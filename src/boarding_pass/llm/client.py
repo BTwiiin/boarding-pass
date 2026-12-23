@@ -3,8 +3,9 @@
 `LLMClient.chat(messages)` returns a `CallRecord`: the request as sent, the full text, the reasoning
 (when the server returns it separately or as a <think> block), the answer the grader sees, token
 counts (null when the server sends no usage: never estimated), time to first token, latency and
-timestamps. Connection errors, timeouts and HTTP 5xx are retried 3 times with backoff; after that,
-or on any other HTTP error, the record carries `infra_error` instead of a reply. An infra error is not
+timestamps. Connection errors, timeouts, HTTP 5xx and streams that break off without a finish_reason
+(e.g. the server ran out of memory) are retried 3 times with backoff; after that, or on any other HTTP
+error, the record carries `infra_error` instead of a reply. An infra error is not
 a model failure: the metrics leave it out.
 """
 
@@ -26,6 +27,10 @@ NO_KEY = "not-needed"  # local servers ignore the key, but the client wants one
 DEFAULT_BACKOFF_S = (2.0, 4.0, 8.0)  # waits before retry 1, 2, 3
 
 _THINK_RE = re.compile(r"^\s*<think>(.*?)</think>\s*", re.DOTALL)
+
+
+class IncompleteStream(Exception):
+    """The stream ended without a finish_reason: the server broke off, the model did not finish."""
 
 
 class CallRecord(BaseModel):
@@ -68,7 +73,7 @@ def _now() -> str:
 
 
 def _retryable(err: Exception) -> bool:
-    if isinstance(err, openai.APIConnectionError):  # includes APITimeoutError
+    if isinstance(err, (openai.APIConnectionError, IncompleteStream)):  # the first includes APITimeoutError
         return True
     return isinstance(err, openai.APIStatusError) and err.status_code >= 500
 
@@ -137,6 +142,8 @@ class LLMClient:
                         ttft = time.perf_counter() - t0
                     if choice.finish_reason:
                         finish = choice.finish_reason
+        if finish is None:
+            raise IncompleteStream("the stream ended without a finish_reason")
         details = getattr(usage, "completion_tokens_details", None) if usage else None
         return {
             "content": "".join(content), "reasoning_field": "".join(reasoning) or None, "finish_reason": finish,
@@ -156,7 +163,7 @@ class LLMClient:
                 self.sleep(self.backoff_s[attempt - 1])
             try:
                 out = self._stream(params)
-            except openai.OpenAIError as err:
+            except (openai.OpenAIError, IncompleteStream) as err:
                 errors.append(_describe(err))
                 if _retryable(err) and attempt < len(self.backoff_s):
                     continue

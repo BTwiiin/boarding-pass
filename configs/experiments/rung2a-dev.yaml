@@ -1,0 +1,10 @@
+# Rung 2a, thinking on: the rung-1a prompt with the whole corpus in it (no retrieval), on the dev split.
+# ~149k prompt tokens; needs the mlx_lm.server settings in docs/harness.md.
+name: rung2a-dev
+rung: 2
+model: qwen3.6-35b-a3b-think  # a file in configs/models/ (thinking on)
+prompt: prompts/rung2a.md
+split: dev
+trials: 3
+concurrency: 1
+bootstrap_seed: 0

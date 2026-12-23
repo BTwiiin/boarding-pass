@@ -183,3 +183,18 @@ uv run boarding-pass report <run_dir> [--compare <other_run_dir>]
   report, which it also writes to `report.md`.
 - `report` prints a run's report; with `--compare` it adds the paired comparison.
 - `<experiment>` is a name in `configs/experiments/` or a path to a `.yaml` file.
+
+## Serving the full-corpus prompt (rung 2a)
+
+`mlx_lm.server --model mlx-community/Qwen3.6-35B-A3B-4bit --port 8080 --prompt-cache-size 2 --prefill-step-size 256`
+
+The rung-2a prompt is ~149k tokens. With the default settings the GPU ran out of memory after reading
+~104k of them. Two settings keep it within memory:
+
+- `--prefill-step-size 256`: the server reads the prompt in chunks, and the temporary memory for one
+  chunk grows with chunk size x tokens already read. Measured at 32k tokens: 6.9 GB with chunks of
+  2,048 (the default), 1.7 GB with 512. Scaled up to 149k tokens that is ~32 GB and ~8 GB, so ~4 GB
+  with 256. Reading is slightly slower (4 % between 2,048 and 512 at 32k tokens).
+- `--prompt-cache-size 2`: each stored prompt cache takes ~3 GB and the server keeps up to 10 by
+  default. Two are enough: the shared system message (all the documents, read once) and the current
+  task's prompt. The server drops the system message's cache last.
