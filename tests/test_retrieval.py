@@ -1,0 +1,106 @@
+"""Chunking and BM25 on small invented documents; one token = one word, so sizes are easy to count."""
+
+import re
+
+import pytest
+
+from boarding_pass.retrieval.bm25 import BM25Index
+from boarding_pass.retrieval.chunks import (Chunk, Section, Span, fixed_chunks, read_chunks, structure_chunks,
+                                            write_chunks)
+
+
+def word_spans(text):
+    return [m.span() for m in re.finditer(r"\S+", text)]
+
+
+def section(path, text, parent=None, title="", label=""):
+    return Section(f"doc#{path}", "doc", "hu", f"doc#{parent}" if parent else None, label, path, title, text)
+
+
+def ids(chunk):
+    return [s.section_id.split("#")[1] for s in chunk.spans]
+
+
+def words(n, word="w"):
+    return " ".join(f"{word}{i}" for i in range(n))
+
+
+RULE = [
+    section("7", "7 Compensation", title="Compensation", label="7"),
+    section("7.1", "Passengers shall receive:", parent="7"),
+    section("7.1.a", "(a) 250 for short flights;", parent="7.1"),
+    section("7.1.b", "(b) 400 for longer flights.", parent="7.1"),
+]
+
+
+def test_rule_keeps_its_sub_points_and_its_heading_goes_into_the_header():
+    (chunk,) = structure_chunks(RULE, word_spans)
+    assert ids(chunk) == ["7.1", "7.1.a", "7.1.b"] and all(s.whole and s.section_fits for s in chunk.spans)
+    assert chunk.header == "[doc · 7 Compensation · 7.1]"
+    assert chunk.text.startswith(chunk.header + "\nPassengers shall receive:\n(a) 250")
+
+
+def test_long_rule_is_split_at_sub_points_and_repeats_the_introduction():
+    rule = [section("1", "You may choose:"), *(section(f"1.{i}", words(12, f"p{i}x"), parent="1") for i in range(4))]
+    chunks = structure_chunks(rule, word_spans, max_tokens=32, min_tokens=5)
+    assert [ids(c) for c in chunks] == [["1", "1.0", "1.1"], ["1", "1.2", "1.3"]]
+    assert all(c.n_tokens <= 32 and "You may choose:" in c.body for c in chunks)
+
+
+def test_long_section_without_sub_points_is_split_at_sentences():
+    text = " ".join(f"{words(9, f's{i}x')}." for i in range(5))
+    chunks = structure_chunks([section("1", text)], word_spans, max_tokens=25, min_tokens=5)
+    assert len(chunks) == 3 and all(c.n_tokens <= 25 for c in chunks)
+    assert not any(s.section_fits or s.whole for c in chunks for s in c.spans)
+    assert " ".join(c.body for c in chunks) == text
+
+
+def test_section_without_any_break_is_split_at_a_fixed_size():
+    chunks = structure_chunks([section("1", words(100))], word_spans, max_tokens=30, min_tokens=5)
+    assert all(c.n_tokens <= 30 for c in chunks) and " ".join(c.body for c in chunks) == words(100)
+
+
+def test_small_rules_are_merged_only_under_the_same_heading():
+    doc = [section("1", "1 One", title="One", label="1"), section("1.1", words(3), parent="1"),
+           section("1.2", words(20), parent="1"), section("1.3", words(20), parent="1"),
+           section("1.4", words(3), parent="1"),
+           section("2", "2 Two", title="Two", label="2"), section("2.1", words(3), parent="2")]
+    chunks = structure_chunks(doc, word_spans, max_tokens=60, min_tokens=10)
+    assert [ids(c) for c in chunks] == [["1.1", "1.2"], ["1.3", "1.4"], ["2.1"]]
+
+
+def test_fixed_windows_overlap_and_record_cut_sections():
+    doc = [section("1", words(6, "a")), section("2", words(6, "b"))]
+    chunks = fixed_chunks(doc, word_spans, size=8, overlap=2)
+    assert [ids(c) for c in chunks] == [["1", "2"], ["2"]]
+    first, cut = chunks[0].spans
+    assert first.whole and not cut.whole and cut.section_fits
+    assert chunks[0].body.split() == [*words(6, "a").split(), "b0", "b1"]
+    assert chunks[1].spans[0].whole and chunks[1].body == words(6, "b")
+
+
+def test_chunks_survive_the_file(tmp_path):
+    chunks = structure_chunks(RULE, word_spans)
+    write_chunks(chunks, tmp_path / "structure.jsonl")
+    assert read_chunks("structure", tmp_path) == chunks
+    with pytest.raises(FileNotFoundError, match="retrieval build"):
+        read_chunks("fixed", tmp_path)
+
+
+def chunk(name, body, company="hu"):
+    return Chunk(name, "doc", company, "[doc]", body, len(body.split()), [Span(f"doc#{name}", 0, 1, 1, True)])
+
+
+def test_bm25_ranks_rare_words_and_filters():
+    index = BM25Index([chunk("a", "the bag the flight the seat"), chunk("b", "the refund of the bag"),
+                       chunk("c", "the flight"), chunk("d", "the refund", "uk")])
+    assert [c.chunk_id for c, _ in index.search("Refund, bag!", k=2)] == ["b", "d"]
+    assert [c.chunk_id for c, _ in index.search("refund", keep=lambda c: c.company == "uk")] == ["d"]
+    assert index.search("compensation") == []
+
+
+def test_bm25_score_by_hand():
+    """Two chunks of 2 words each (header included), so the length factor is 1 and tf = 1:
+    score = idf = ln(1 + (2 - 1 + 0.5) / (1 + 0.5)) = ln 2."""
+    ((best, score),) = BM25Index([chunk("a", "refund"), chunk("b", "seat")]).search("refund")
+    assert best.chunk_id == "a" and score == pytest.approx(0.693147, abs=1e-6)

@@ -185,6 +185,74 @@ def _report(args: argparse.Namespace) -> int:
     return 0
 
 
+def _retrieval_build(args: argparse.Namespace) -> int:
+    from statistics import median
+
+    from boarding_pass.retrieval.chunks import CHUNKS_DIR, STRATEGIES, build_chunks, load_token_spans, write_chunks
+
+    try:
+        token_spans = load_token_spans()
+    except FileNotFoundError as err:
+        print(f"retrieval build failed: {err}", file=sys.stderr)
+        return 1
+    for name in STRATEGIES:
+        chunks = build_chunks(name, token_spans)
+        write_chunks(chunks, CHUNKS_DIR / f"{name}.jsonl")
+        sizes = [c.n_tokens for c in chunks]
+        print(f"{name}: {len(chunks)} chunks, tokens min {min(sizes)} / median {median(sizes):.0f} / max {max(sizes)}")
+    print(f"wrote {CHUNKS_DIR}")
+    return 0
+
+
+def _retrieval_search(args: argparse.Namespace) -> int:
+    from boarding_pass.retrieval.bm25 import BM25Index
+    from boarding_pass.retrieval.chunks import read_chunks
+
+    try:
+        index = BM25Index(read_chunks(args.chunks))
+    except FileNotFoundError as err:
+        print(f"retrieval search failed: {err}", file=sys.stderr)
+        return 1
+    for rank, (chunk, score) in enumerate(index.search(args.query, args.k), 1):
+        print(f"{rank}. {score:.2f}  {chunk.chunk_id}  {chunk.header}\n   {' '.join(chunk.body.split())[:200]}")
+    return 0
+
+
+def _retrieval_eval(args: argparse.Namespace) -> int:
+    from boarding_pass.retrieval.bm25 import BM25Index
+    from boarding_pass.retrieval.chunks import STRATEGIES, read_chunks
+    from boarding_pass.retrieval.evaluate import evaluate, means
+    from boarding_pass.tasks.store import load_tasks
+
+    tasks = load_tasks(args.split)
+    try:
+        indexes = {name: BM25Index(read_chunks(name)) for name in STRATEGIES}
+    except FileNotFoundError as err:
+        print(f"retrieval eval failed: {err}", file=sys.stderr)
+        return 1
+    results = {}
+    for name, index in indexes.items():
+        for by_company in (False, True):
+            label = f"bm25, {name}, {'company filter' if by_company else 'no filter'}"
+            results[label] = evaluate(lambda q, k, keep, ix=index: [c for c, _ in ix.search(q, k, keep)], tasks,
+                                      by_company=by_company)
+    first = next(iter(results.values()))
+    print(f"{len(first)} of {len(tasks)} {args.split} tasks need a document, {sum(len(s.required) for s in first)} "
+          "requirements; means over tasks\n")
+    names = list(first[0].scores)
+    print("| setup | " + " | ".join(names) + " |\n|---|" + "---|" * len(names))
+    for label, scores in results.items():
+        values = means(scores)
+        print(f"| {label} | " + " | ".join(f"{values[n]:.3f}" for n in names) + " |")
+    if args.details:
+        for label, scores in results.items():
+            print(f"\n{label}: rank of the first hit per requirement (- = not in the first 100)")
+            for s in scores:
+                ranks = ", ".join(f"{'/'.join(r)}: {rank or '-'}" for r, rank in zip(s.required, s.ranks, strict=True))
+                print(f"  {s.task_id}  {ranks}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="boarding-pass")
     groups = parser.add_subparsers(dest="group", required=True)
@@ -264,6 +332,21 @@ def main(argv: list[str] | None = None) -> int:
     rep.add_argument("--compare", type=Path, metavar="OTHER_RUN_DIR",
                      help="add a paired bootstrap of the difference with another run")
     rep.set_defaults(func=_report)
+
+    retrieval = groups.add_parser("retrieval", help="chunks and search over the corpus")
+    retrieval_cmds = retrieval.add_subparsers(dest="command", required=True)
+    rbuild = retrieval_cmds.add_parser("build", help="cut the corpus into chunks (both strategies)")
+    rbuild.set_defaults(func=_retrieval_build)
+    rsearch = retrieval_cmds.add_parser("search", help="search the chunks with BM25")
+    rsearch.add_argument("query")
+    rsearch.add_argument("--chunks", choices=["fixed", "structure"], default="structure")
+    rsearch.add_argument("-k", type=int, default=5)
+    rsearch.set_defaults(func=_retrieval_search)
+
+    reval = retrieval_cmds.add_parser("eval", help="score BM25 on the tasks that need a document")
+    reval.add_argument("--split", choices=["dev", "test", "train"], default="dev")
+    reval.add_argument("--details", action="store_true", help="also print the rank of every requirement")
+    reval.set_defaults(func=_retrieval_eval)
 
     args = parser.parse_args(argv)
     return args.func(args)
