@@ -53,3 +53,10 @@ dev tasks, 71 requirements), and every number is a mean over tasks.
 company are searched. The company is on the tickets in the case file, which the agent sees too. If there
 is no booking in the case file, nothing is filtered. Laws are never filtered: a flight of company hu that
 departs from the UK can fall under UK261.
+
+## Embeddings
+
+`uv run --group embeddings boarding-pass retrieval eval --search qwen3-0.6b` (or `gemma-300m`). The models run
+with sentence-transformers from the local Hugging Face cache, at a fixed revision. Queries and chunks get the
+prompts published in each model's own configuration, not tuned on dev. The chunk vectors are saved in
+`data/private/index/` and rebuilt when the model revision or any chunk text changes.

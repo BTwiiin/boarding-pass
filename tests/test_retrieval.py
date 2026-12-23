@@ -104,3 +104,41 @@ def test_bm25_score_by_hand():
     score = idf = ln(1 + (2 - 1 + 0.5) / (1 + 0.5)) = ln 2."""
     ((best, score),) = BM25Index([chunk("a", "refund"), chunk("b", "seat")]).search("refund")
     assert best.chunk_id == "a" and score == pytest.approx(0.693147, abs=1e-6)
+
+
+class FakeModel:
+    """Embeds a text as its counts of two words, scaled to length 1."""
+    calls = 0
+
+    def encode_document(self, texts, **_):
+        type(self).calls += 1
+        rows = [[t.count("bag") + 1e-6, t.count("seat")] for t in texts]
+        return [[x / (a * a + b * b) ** 0.5 for x in (a, b)] for a, b in rows]
+
+    encode_query = encode_document
+
+
+def test_embedding_index_ranks_filters_and_reuses_the_saved_vectors(tmp_path):
+    pytest.importorskip("numpy")
+    from boarding_pass.retrieval.embeddings import EmbeddingIndex, Embedder
+
+    chunks, embedder = [chunk("a", "bag bag"), chunk("b", "seat"), chunk("c", "bag seat", "uk")], Embedder("m", "r", "1")
+    index = EmbeddingIndex(embedder, chunks, FakeModel(), tmp_path)
+    assert index.build_seconds is not None
+    assert [c.chunk_id for c, _ in index.search("seat", k=2)] == ["b", "c"]
+    assert [c.chunk_id for c, _ in index.search("seat", keep=lambda c: c.company == "uk")] == ["c"]
+    assert EmbeddingIndex(embedder, chunks, FakeModel(), tmp_path).build_seconds is None  # same: read from disk
+    changed = [*chunks[:2], chunk("c", "seat seat", "uk")]
+    assert EmbeddingIndex(embedder, changed, FakeModel(), tmp_path).build_seconds is not None
+
+
+def test_embedding_index_rejects_nan(tmp_path):
+    np = pytest.importorskip("numpy")
+    from boarding_pass.retrieval.embeddings import EmbeddingIndex, Embedder
+
+    class Broken:
+        def encode_document(self, texts, **_):
+            return np.full((len(texts), 2), np.nan)
+
+    with pytest.raises(ValueError, match="NaN"):
+        EmbeddingIndex(Embedder("m", "r", "1"), [chunk("a", "bag")], Broken(), tmp_path)

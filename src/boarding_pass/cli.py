@@ -219,6 +219,9 @@ def _retrieval_search(args: argparse.Namespace) -> int:
 
 
 def _retrieval_eval(args: argparse.Namespace) -> int:
+    import time
+    from statistics import median
+
     from boarding_pass.retrieval.bm25 import BM25Index
     from boarding_pass.retrieval.chunks import STRATEGIES, read_chunks
     from boarding_pass.retrieval.evaluate import evaluate, means
@@ -226,19 +229,43 @@ def _retrieval_eval(args: argparse.Namespace) -> int:
 
     tasks = load_tasks(args.split)
     try:
-        indexes = {name: BM25Index(read_chunks(name)) for name in STRATEGIES}
+        chunks = {name: read_chunks(name) for name in STRATEGIES}
     except FileNotFoundError as err:
         print(f"retrieval eval failed: {err}", file=sys.stderr)
         return 1
-    results = {}
+    if args.search == "bm25":
+        indexes = {name: BM25Index(c) for name, c in chunks.items()}
+    else:
+        from boarding_pass.retrieval.embeddings import EMBEDDERS, EmbeddingIndex, load_model
+
+        embedder = EMBEDDERS[args.search]
+        try:
+            model = load_model(embedder)
+        except (ImportError, OSError) as err:
+            print(f"retrieval eval failed: {err}\n(needs `uv run --group embeddings` and the downloaded model)",
+                  file=sys.stderr)
+            return 1
+        indexes = {name: EmbeddingIndex(embedder, c, model) for name, c in chunks.items()}
+        for name, index in indexes.items():
+            if index.build_seconds is not None:
+                print(f"embedded {len(index.chunks)} {name} chunks in {index.build_seconds:.1f} s")
+    results, times = {}, []
+
+    def search(index):
+        def run(query, k, keep):
+            t0 = time.perf_counter()
+            found = [c for c, _ in index.search(query, k, keep)]
+            times.append(time.perf_counter() - t0)
+            return found
+        return run
+
     for name, index in indexes.items():
         for by_company in (False, True):
-            label = f"bm25, {name}, {'company filter' if by_company else 'no filter'}"
-            results[label] = evaluate(lambda q, k, keep, ix=index: [c for c, _ in ix.search(q, k, keep)], tasks,
-                                      by_company=by_company)
+            label = f"{args.search}, {name}, {'company filter' if by_company else 'no filter'}"
+            results[label] = evaluate(search(index), tasks, by_company=by_company)
     first = next(iter(results.values()))
     print(f"{len(first)} of {len(tasks)} {args.split} tasks need a document, {sum(len(s.required) for s in first)} "
-          "requirements; means over tasks\n")
+          f"requirements; means over tasks; median search time {1000 * median(times):.0f} ms\n")
     names = list(first[0].scores)
     print("| setup | " + " | ".join(names) + " |\n|---|" + "---|" * len(names))
     for label, scores in results.items():
@@ -343,7 +370,8 @@ def main(argv: list[str] | None = None) -> int:
     rsearch.add_argument("-k", type=int, default=5)
     rsearch.set_defaults(func=_retrieval_search)
 
-    reval = retrieval_cmds.add_parser("eval", help="score BM25 on the tasks that need a document")
+    reval = retrieval_cmds.add_parser("eval", help="score a search on the tasks that need a document")
+    reval.add_argument("--search", choices=["bm25", "qwen3-0.6b", "gemma-300m"], default="bm25")
     reval.add_argument("--split", choices=["dev", "test", "train"], default="dev")
     reval.add_argument("--details", action="store_true", help="also print the rank of every requirement")
     reval.set_defaults(func=_retrieval_eval)
