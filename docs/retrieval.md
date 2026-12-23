@@ -60,3 +60,27 @@ departs from the UK can fall under UK261.
 with sentence-transformers from the local Hugging Face cache, at a fixed revision. Queries and chunks get the
 prompts published in each model's own configuration, not tuned on dev. The chunk vectors are saved in
 `data/private/index/` and rebuilt when the model revision or any chunk text changes.
+
+## Query rewriter
+
+`boarding-pass retrieval rewrite` (needs the local model server): the agent's model reads the customer's
+message and the case file and writes 3 to 6 search queries (`prompts/rewriter.md`; thinking off,
+temperature 0). They are saved once per split under a hash of the prompt and the model settings, so every
+search method gets the same queries. The prompt was fixed before scoring. `retrieval eval --rewritten`
+compares the message alone with message + queries.
+
+**Merging.** The message and every query are searched separately. The lists are merged by turns: the best
+chunk of each list, then each second best, without duplicates. Our first attempt added up points
+(reciprocal rank fusion, k = 60). It favoured chunks that were mid-list for many queries over the best hit
+of a single one: in the 10 dev tasks that need the law, the Commission guidelines took 85 of the 100
+top-10 places. The queries ask different questions, so each one now gets its own places.
+
+Dev, company filter, structure chunks (recall@10 / recall@20 / recall in 4,000 tokens):
+
+| search | message | + queries, points | + queries, turns |
+|---|---|---|---|
+| BM25 | 0.336 / 0.357 / 0.336 | 0.358 / 0.426 / 0.384 | 0.442 / 0.545 / 0.552 |
+| Qwen3-Embedding-0.6B | 0.359 / 0.448 / 0.413 | 0.414 / 0.472 / 0.472 | 0.469 / 0.554 / 0.547 |
+
+Merging by turns was chosen after seeing the dev scores of the first attempt, so its dev score is slightly
+optimistic.

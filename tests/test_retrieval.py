@@ -142,3 +142,57 @@ def test_embedding_index_rejects_nan(tmp_path):
 
     with pytest.raises(ValueError, match="NaN"):
         EmbeddingIndex(Embedder("m", "r", "1"), [chunk("a", "bag")], Broken(), tmp_path)
+
+
+# --- rewriter and merging ---------------------------------------------------------------------------------
+
+def test_parse_queries():
+    from boarding_pass.retrieval.rewrite import RewriteError, parse_queries
+
+    assert parse_queries('```json\n["refund  after delay", "seat fee"]\n```') == ["refund after delay", "seat fee"]
+    for bad in ("no list", "[]", '["a", 3]', '["a", ""]', '["a"'):
+        with pytest.raises(RewriteError):
+            parse_queries(bad)
+
+
+def test_fuse_adds_the_points_of_every_list():
+    from boarding_pass.retrieval.rewrite import fuse
+
+    a, b, c = chunk("a", "x"), chunk("b", "x"), chunk("c", "x")
+    fused = fuse([[a, b], [c, b]], k=10)
+    assert [x.chunk_id for x, _ in fused] == ["b", "a", "c"]  # b is second twice: 2/62 > 1/61
+    assert fused[0][1] == pytest.approx(2 / 62) and fused[1][1] == pytest.approx(1 / 61)
+    assert len(fuse([[a, b], [c, b]], k=1)) == 1
+
+
+def test_queries_are_saved_and_checked_against_the_message(tmp_path, monkeypatch):
+    from boarding_pass.llm.client import CallRecord
+    from boarding_pass.retrieval import rewrite
+    from boarding_pass.tasks.store import load_tasks
+
+    monkeypatch.setattr(rewrite, "load_identity", dict)
+    monkeypatch.setattr(rewrite, "render_messages", lambda prompt, task, identity: [{"role": "user", "content": task.id}])
+    tasks, path = load_tasks("dev")[:2], tmp_path / "q" / "dev.json"
+
+    def reply(answer, **kw):
+        return lambda messages: CallRecord(request={}, answer=answer, started_at="", ended_at="", latency_s=1.0, **kw)
+
+    with pytest.raises(rewrite.RewriteError, match="dev-0001"):
+        rewrite.generate(tasks, reply("sorry"), path)
+    with pytest.raises(rewrite.RewriteError, match="HTTP 500"):
+        rewrite.generate(tasks, reply(None, infra_error="HTTP 500"), path)
+    assert not path.exists()
+    rewrite.generate(tasks, reply('["one", "two"]'), path)
+    assert rewrite.read_queries(path, tasks) == {t.id: ["one", "two"] for t in tasks}
+    changed = [tasks[0].model_copy(update={"message": "other"}), tasks[1]]
+    with pytest.raises(rewrite.RewriteError, match="dev-0001"):
+        rewrite.read_queries(path, changed)
+
+
+def test_take_turns_gives_every_list_its_places():
+    from boarding_pass.retrieval.rewrite import take_turns
+
+    a, b, c, d = (chunk(x, "x") for x in "abcd")
+    assert [x.chunk_id for x in take_turns([[a, b], [c, b, d]], k=10)] == ["a", "c", "b", "d"]
+    assert [x.chunk_id for x in take_turns([[a, b], [a, c]], k=2)] == ["a", "b"]
+    assert take_turns([], k=5) == []

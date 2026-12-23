@@ -218,6 +218,28 @@ def _retrieval_search(args: argparse.Namespace) -> int:
     return 0
 
 
+def _retrieval_rewrite(args: argparse.Namespace) -> int:
+    from boarding_pass.harness.prompt import PromptError
+    from boarding_pass.llm.client import LLMClient
+    from boarding_pass.retrieval.rewrite import RewriteError, generate, load_rewriter, queries_path
+    from boarding_pass.tasks.store import load_tasks
+
+    model = load_rewriter()
+    path = queries_path(args.split, model)
+    if path.exists():
+        print(f"{path} exists: the queries for this prompt and model are already saved")
+        return 0
+    try:
+        saved = generate(load_tasks(args.split), LLMClient(model).chat, path)
+    except (PromptError, RewriteError, RuntimeError) as err:
+        print(f"retrieval rewrite failed: {err}", file=sys.stderr)
+        return 1
+    for task_id, row in saved.items():
+        print(f"{task_id}  {row['latency_s']:.1f}s  " + " | ".join(row["queries"]))
+    print(f"wrote {path}")
+    return 0
+
+
 def _retrieval_eval(args: argparse.Namespace) -> int:
     import time
     from statistics import median
@@ -227,10 +249,13 @@ def _retrieval_eval(args: argparse.Namespace) -> int:
     from boarding_pass.retrieval.evaluate import evaluate, means
     from boarding_pass.tasks.store import load_tasks
 
+    from boarding_pass.retrieval.rewrite import RewriteError, load_rewriter, queries_path, read_queries
+
     tasks = load_tasks(args.split)
     try:
         chunks = {name: read_chunks(name) for name in STRATEGIES}
-    except FileNotFoundError as err:
+        rewritten = read_queries(queries_path(args.split, load_rewriter()), tasks) if args.rewritten else None
+    except (FileNotFoundError, RewriteError) as err:
         print(f"retrieval eval failed: {err}", file=sys.stderr)
         return 1
     if args.search == "bm25":
@@ -260,6 +285,12 @@ def _retrieval_eval(args: argparse.Namespace) -> int:
         return run
 
     for name, index in indexes.items():
+        if rewritten:  # with the company filter only: the message alone against message + queries
+            for what, queries, merge in (("message", None, ""), ("+ queries, points", rewritten, "points"),
+                                         ("+ queries, turns", rewritten, "turns")):
+                results[f"{args.search}, {name}, {what}"] = evaluate(search(index), tasks, by_company=True,
+                                                                     queries=queries, merge=merge)
+            continue
         for by_company in (False, True):
             label = f"{args.search}, {name}, {'company filter' if by_company else 'no filter'}"
             results[label] = evaluate(search(index), tasks, by_company=by_company)
@@ -370,9 +401,14 @@ def main(argv: list[str] | None = None) -> int:
     rsearch.add_argument("-k", type=int, default=5)
     rsearch.set_defaults(func=_retrieval_search)
 
+    rrewrite = retrieval_cmds.add_parser("rewrite", help="write the search queries of a split with the local model")
+    rrewrite.add_argument("--split", choices=["dev", "test", "train"], default="dev")
+    rrewrite.set_defaults(func=_retrieval_rewrite)
     reval = retrieval_cmds.add_parser("eval", help="score a search on the tasks that need a document")
     reval.add_argument("--search", choices=["bm25", "qwen3-0.6b", "gemma-300m"], default="bm25")
     reval.add_argument("--split", choices=["dev", "test", "train"], default="dev")
+    reval.add_argument("--rewritten", action="store_true",
+                       help="compare the message alone with message + the saved rewritten queries")
     reval.add_argument("--details", action="store_true", help="also print the rank of every requirement")
     reval.set_defaults(func=_retrieval_eval)
 

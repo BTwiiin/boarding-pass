@@ -1,0 +1,12 @@
+# The agent model as query rewriter (rung 2b): thinking OFF, temperature 0 so the queries are as
+# repeatable as possible. They are generated once per split and reused by every search method.
+name: qwen3.6-35b-a3b-rewriter
+base_url: http://127.0.0.1:8080/v1
+model: mlx-community/Qwen3.6-35B-A3B-4bit
+api_key_env: null
+sampling:
+  temperature: 0.0
+max_tokens: 1024
+extra_body: {chat_template_kwargs: {enable_thinking: false}}
+request_timeout_s: 600
+price_eur_per_mtok: {input: 0, output: 0}
