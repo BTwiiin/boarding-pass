@@ -237,3 +237,37 @@ def test_defined_terms_bring_their_definitions():
     assert terms.used_in(other) == []  # the definition of another document does not count
     a, b = chunk("a", "Total Fare"), chunk("b", "Total Fare and Fare")
     assert [c.chunk_id for c in terms.follow([a, b, total])] == ["a", "def/total-fare", "b", "def/fare"]
+
+
+def test_reranker_sorts_only_the_top_and_saves_its_scores(tmp_path):
+    from boarding_pass.retrieval.rerank import Reranker, RerankedIndex
+
+    chunks = [chunk(n, n * size) for n, size in (("a", 1), ("b", 3), ("c", 2), ("d", 9))]
+
+    class First:
+        def search(self, query, k=10, keep=None):
+            return [(c, 0.0) for c in chunks if keep is None or keep(c)][:k]
+
+    class ByLength:
+        calls = 0
+
+        def predict(self, pairs, **_):
+            self.calls += len(pairs)
+            return [len(text) for _, text in pairs]
+
+    model, reranker = ByLength(), Reranker("m", "r", "1")
+    index = RerankedIndex(First(), reranker, model, tmp_path, depth=3)
+    assert [c.chunk_id for c, _ in index.search("q")] == ["b", "c", "a", "d"]  # d is behind the depth
+    assert [c.chunk_id for c, _ in index.search("q", k=1)] == ["b"]
+    assert model.calls == 3
+    RerankedIndex(First(), reranker, model, tmp_path, depth=3).search("q")
+    assert model.calls == 3  # read from disk
+    index.search("another query")
+    assert model.calls == 6
+
+    class Broken:
+        def predict(self, pairs, **_):
+            return [float("nan")] * len(pairs)
+
+    with pytest.raises(ValueError, match="NaN"):
+        RerankedIndex(First(), reranker, Broken(), tmp_path / "x").search("q")

@@ -126,3 +126,22 @@ Recall in 4,000 tokens, which counts the definitions' cost, rises for all three:
 Qwen +0.103 [0.03, 0.19], hybrid +0.092 [0.03, 0.17]. No search method clearly beats another. With Qwen,
 the 9 tasks that need no law article are complete at 20 chunks; none of the 10 that need one is. The step
 was added after seeing which sections were missing on dev, so its dev score is slightly optimistic.
+
+## Reranker
+
+`retrieval eval --search qwen3-0.6b --rewritten --rerank bge-v2-m3` (or `qwen3-reranker-0.6b`): the reranker
+reads each query together with its 50 best chunks and sorts them again; then the queries take turns and the
+definitions are added. Depth and prompts (each model's own) were fixed before scoring. Both models reproduce
+reference scores: BGE those of its model card, Qwen those of the card's reference code. Dev, 19 tasks,
+structure chunks, company filter, message + queries, turns, terms:
+
+| setup | recall@10 | recall@20 | recall in 4,000 tokens | all@10 | all@20 | MRR |
+|---|---|---|---|---|---|---|
+| Qwen3-Embedding-0.6B, no reranker | 0.579 | 0.664 | 0.651 | 8/19 | 9/19 | 0.364 |
+| + bge-reranker-v2-m3 | 0.634 | 0.737 | 0.693 | 8/19 | 9/19 | 0.476 |
+| + Qwen3-Reranker-0.6B | 0.572 | 0.665 | 0.595 | 8/19 | 8/19 | 0.413 |
+
+BGE is ahead of no reranker, but not clearly: recall@10 +0.055 [-0.06, 0.16], recall@20 +0.073 [-0.01, 0.16].
+It gains only on the 10 tasks that need a law article (recall@20 0.361 -> 0.499), and completes no more tasks.
+The Qwen reranker shows no gain. Scoring all tasks took about 3.4 minutes with BGE and 7 with Qwen, roughly
+10 and 22 seconds per task.

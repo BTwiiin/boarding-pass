@@ -278,6 +278,18 @@ def _retrieval_eval(args: argparse.Namespace) -> int:
             from boarding_pass.retrieval.hybrid import HybridIndex
 
             indexes = {name: HybridIndex([BM25Index(chunks[name]), index]) for name, index in indexes.items()}
+    setup = args.search
+    if args.rerank:
+        from boarding_pass.retrieval.rerank import RERANKERS, RerankedIndex, load_reranker
+
+        try:
+            reranker = RERANKERS[args.rerank]
+            indexes = {"structure": RerankedIndex(indexes["structure"], reranker, load_reranker(reranker))}
+        except (ImportError, OSError) as err:
+            print(f"retrieval eval failed: {err}\n(needs `uv run --group embeddings` and the downloaded model)",
+                  file=sys.stderr)
+            return 1
+        setup += f" + {args.rerank}"
     results, times = {}, []
 
     def search(index):
@@ -292,15 +304,15 @@ def _retrieval_eval(args: argparse.Namespace) -> int:
         if rewritten:  # with the company filter only: the message alone against message + queries
             for what, queries, merge in (("message", None, ""), ("+ queries, points", rewritten, "points"),
                                          ("+ queries, turns", rewritten, "turns")):
-                results[f"{args.search}, {name}, {what}"] = evaluate(search(index), tasks, by_company=True,
+                results[f"{setup}, {name}, {what}"] = evaluate(search(index), tasks, by_company=True,
                                                                      queries=queries, merge=merge)
             if name == "structure":  # fixed windows cut definitions apart
                 terms = DefinedTerms(load_sections(), chunks[name])
-                results[f"{args.search}, {name}, + queries, turns, terms"] = evaluate(
+                results[f"{setup}, {name}, + queries, turns, terms"] = evaluate(
                     search(index), tasks, by_company=True, queries=rewritten, follow=terms.follow)
             continue
         for by_company in (False, True):
-            label = f"{args.search}, {name}, {'company filter' if by_company else 'no filter'}"
+            label = f"{setup}, {name}, {'company filter' if by_company else 'no filter'}"
             results[label] = evaluate(search(index), tasks, by_company=by_company)
     first = next(iter(results.values()))
     print(f"{len(first)} of {len(tasks)} {args.split} tasks need a document, {sum(len(s.required) for s in first)} "
@@ -415,6 +427,8 @@ def main(argv: list[str] | None = None) -> int:
     reval = retrieval_cmds.add_parser("eval", help="score a search on the tasks that need a document")
     reval.add_argument("--search", default="bm25",
                        choices=["bm25", "qwen3-0.6b", "gemma-300m", "hybrid-qwen3-0.6b", "hybrid-gemma-300m"])
+    reval.add_argument("--rerank", choices=["bge-v2-m3", "qwen3-reranker-0.6b"],
+                       help="sort each query's best 50 again with this model (structure chunks only)")
     reval.add_argument("--split", choices=["dev", "test", "train"], default="dev")
     reval.add_argument("--rewritten", action="store_true",
                        help="compare the message alone with message + the saved rewritten queries")
