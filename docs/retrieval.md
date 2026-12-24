@@ -156,3 +156,32 @@ same queries and sections, so pass^3 leaves out the variation of the rewriter.
 `prompts/rung2b.md` is the rung-2a prompt with the found sections (`{{retrieved}}`) in place of the full
 documents. Its introduction also says that the search can miss a section or bring an irrelevant one, and,
 as in rung 1a, that the model may use what it knows for anything the documents do not cover.
+
+### Result (dev, 30 tasks x 3 trials, thinking on)
+
+| | rung 1a, no documents | rung 2a, whole corpus | rung 2b, retrieval |
+|---|---|---|---|
+| success rate | 0.689 [0.533, 0.833] | 0.656 [0.511, 0.789] | 0.711 [0.556, 0.856] |
+| pass^3 | 0.600 | 0.467 | 0.633 [0.467, 0.800] |
+| prompt tokens per trial | about 8k | about 149k | 12.8k |
+| latency p50 | 43 s | 107 s | 54 s |
+
+Paired differences of rung 2b: against 1a +0.022 [-0.06, 0.10] success and +0.033 [-0.10, 0.17] pass^3;
+against 2a +0.056 [-0.02, 0.13] and +0.167 [0.00, 0.33]. None is clear of noise. Retrieval does as well as
+the whole corpus with about a twelfth of the prompt tokens and half the latency, but neither shows a gain
+over no documents.
+
+Correct trials by what a task needs (1a / 2a / 2b): no document 33 / 29 / 32 of 33; conditions of carriage
+only 14 / 16 / 18 of 27; a law article 15 / 14 / 14 of 30.
+
+The 26 failures, sorted by hand (one reader, small counts):
+
+| cause | trials | tasks |
+|---|---|---|
+| a section that decides the case was not found | 5 | dev-0016 (3), dev-0021 (2) |
+| the deciding text was in the prompt, but misused | 15 | refund amounts dev-0005/0006/0008 (8), dev-0015 (3), choice of law dev-0022 (2), name rules dev-0012/0014 (2) |
+| asked instead of acting ("refund" read as an open choice) | 6 | dev-0020 (3), dev-0024 (2), dev-0022 (1) |
+
+In dev-0016 the policy rule on the choice of law was also in the prompt, so better search might not fix it.
+A missing required section does not decide the outcome by itself: all 10 law tasks missed at least one, and
+14 of their 30 trials were still correct.
