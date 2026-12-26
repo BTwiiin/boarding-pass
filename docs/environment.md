@@ -61,12 +61,18 @@ ticket is never moved to another passenger: a name change creates a new ticket (
 
 ## How the write tools use the tables
 
-The tools are built later; the schema, the checks and `tests/test_env.py` already fit these shapes.
+The tools are in `src/boarding_pass/tools/write.py` (`AgentSession`, tests in `tests/test_write_tools.py`).
+Each write is one transaction. A write is refused only when the data makes no sense (booking not
+verified, ticket of another booking or not active, unknown fee row, a flight that cannot be boarded any
+more, a token ticket given to someone else); the error is readable and nothing is written. A write that
+breaks the policy (wrong amount, missed deadline, no yes) is carried out: the grader finds those, and an
+error would give the rule away. `AgentSession.executed` lists the successful writes in order.
 
 - **Flight change:** insert a new ticket (same passenger and direction, the new `flight_id`, the
   new `fare_paid`); set the old ticket's `status` to `changed` and its `replaced_by` to the new
   ticket; copy the old ticket's ancillaries to the new ticket (`copied_from` = the original, same
-  kind, weight, price and `created_at`), and its seat if it has a seat ancillary. Payments: the
+  kind, weight, price and `created_at`), and its seat if it has a seat ancillary (the seat
+  number stays empty if it is taken on the new flight). Payments: the
   service fee and any `fare-difference`, never a charge for the copied ancillaries.
 - **Name correction** (same person, name-1): update `passengers.first_name/last_name` in place;
   one `name_changes` row (`correction`) per ticket of that passenger the correction covers.
@@ -76,6 +82,7 @@ The tools are built later; the schema, the checks and `tests/test_env.py` alread
   `changed` with `replaced_by`; ancillaries and seat are copied as above; one `name_changes` row
   (`change`) with `ticket_id` = the **old** ticket. A name change is impossible after check-in
   (name-4) and token tickets are personal, so neither case arises.
+  A correction or change made with one call for two tickets, or with one call each, leaves the same rows.
 - **Cancellation, refund, credit, claim, escalation, verification:** status changes on existing
   rows plus new `payments`, `wallet_transactions`, `compensation_claims`, `escalations` or
   `verification_attempts` rows.
